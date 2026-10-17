@@ -1,7 +1,7 @@
 # Current handoff
 
 Created: 2026-09-16T21:15:03+08:00
-Updated: 2026-10-05T11:11:36+08:00
+Updated: 2026-10-17T14:02:42+08:00
 State: FEAT-001 through FEAT-006 implementation and local software MVP remain complete; all six approved Lagoon redesign phases and all five approved PLAN-004 phases are committed and locally verified; PLAN-005 Phases 1 and 2 are committed; Phase 3 passed its software checks and its API 24 and API 36 emulator gates were dropped by Len in PLAN-005 revision 2.
 Feature: FEAT-001 Android sign-in, invitation-based account setup, safe session restoration, and isolated demo access; revision 4 and PLAN-005 revision 2 are approved; all three phases are implemented and committed; the first-run journey passed on the API 37 emulator at 100 and 200 percent text; API 24, API 36, and physical-device behavior for this feature is unverified.
 Intended executor: Codex executed Phases 1 through 3; Claude Code finished the Phase 3 checks and checkpoint on 2026-10-05.
@@ -49,7 +49,7 @@ Execution of PLAN-001 P1 through P8 proceeded continuously without routine phase
 | PLAN-004 Security hardening implementation | 1 | Approved by Len in chat on 2026-10-04T23:19:00+08:00: "Approve FEAT-007 revision 1 and PLAN-004 revision 1". |
 | PLAN-005 Android sign-in and account setup | 2 | Revision 1 approved with FEAT-001 revision 4 by Len in chat: "Execute the implementation plan $clean-code"; recorded 2026-10-05T08:34:42+08:00. Revision 2 drops the API 24 and API 36 emulator gates and authorizes committing and pushing, approved by Len in chat: "Yes proceed. Commit these changes then push to github. Yes you can delete now and accept dropping"; recorded 2026-10-05T09:56:00+08:00. |
 
-Allowed execution phases: PLAN-001 P1 through P8, PLAN-002 Phase 1 through Phase 6, PLAN-003 Phase 1 through Phase 6, and PLAN-004 Phase 1 through Phase 5 are complete and committed locally; PLAN-005 is approved for continuous execution of its three phases.
+Allowed execution phases: PLAN-001 P1 through P8, PLAN-002 Phase 1 through Phase 6, PLAN-003 Phase 1 through Phase 6, and PLAN-004 Phase 1 through Phase 5 are complete and committed locally; PLAN-005 Phases 1 through 3 are complete and committed.
 
 PLAN-002 is a separate scope with its own approval: on 2026-10-03T22:31:00+08:00 Len wrote "Yes I approve of the revisions" in reply to a request naming FEAT-006 revision 2, PLAN-002 revision 3, the other draft revisions in this table, and `exceljs@4.4.0`.
 
@@ -148,7 +148,7 @@ PLAN-002, since revision 2, replaces this three-attempt stop at Len's direction 
 ## Next action
 
 No approved PLAN-005 implementation work remains; Phase 3 is commit `895c9400dd5f320b7cd5de107bb14e0d32ba8a7a`, pushed to `origin/codex/organization-manager-mvp`.
-The follow-up `fix(mobile): announce demo banner to screen readers` is a local commit; pushing it needs Len's authorization.
+The follow-up `fix(mobile): announce demo banner to screen readers` is commit `746c61d43d549899a60fe33d1c83e00fe512de0f`; on 2026-10-17 `git ls-remote` showed it as the head of `origin/codex/organization-manager-mvp`, so it has been pushed.
 Open decisions for Len: whether to keep or remove the doubled field labels seen on API 37, and whether to shorten the Announcements bottom-bar label that wraps at 200 percent text.
 Len handles physical-device validation of sign-in, invitation setup, demo, and 200 percent text.
 If API 24 or API 36 emulator evidence is wanted later, install those system images through Android Studio's SDK Manager into the shared SDK, not into this workspace.

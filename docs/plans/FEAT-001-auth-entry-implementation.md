@@ -1,10 +1,10 @@
 # PLAN-005: FEAT-001 Android sign-in, invitation setup, and demo access
 
 Created: 2026-10-05T08:18:39+08:00
-Updated: 2026-10-05T09:56:00+08:00
+Updated: 2026-10-17T14:02:42+08:00
 Plan ID: PLAN-005
 Revision: 2
-Status: Approved - Phases 1 through 3 verified by software checks; the API 24 and API 36 emulator gates were dropped by Len in revision 2
+Status: Approved - Phases 1 through 3 complete and committed; the API 24 and API 36 emulator gates were dropped by Len in revision 2
 Feature spec and revision: [FEAT-001 revision 4](../features/FEAT-001-access-dashboard.md), Approved
 Approved baseline and architecture revisions: PROD-001 revision 3, PROD-002 revision 3, PROD-003 revision 3, PROD-004 revision 4, PROD-005 revision 4, FEAT-005 revision 2, and FEAT-007 revision 1
 Len's chat approval: Len authorized the current FEAT-001 revision 4 and PLAN-005 revision 1 package in chat with: "Execute the implementation plan $clean-code".
@@ -115,7 +115,7 @@ Continue automatically to Phase 2 after Phase 1 completes.
 
 Requirements: FEAT-001/REQ-001, FEAT-001/REQ-007, FEAT-001/REQ-011, and FEAT-001/REQ-013.
 
-State: Verified - checkpoint commit pending.
+State: Complete - checkpoint de653b9b52728842ba7e5ebde6660ecc1eb5ac55.
 
 ### Tasks
 
@@ -152,7 +152,7 @@ Continue automatically to Phase 3 after Phase 2 completes.
 
 Requirements: FEAT-001/REQ-009, FEAT-001/REQ-012, FEAT-001/REQ-013, FEAT-005/REQ-005, and PROD-005 revision 4 Android navigation and accessibility rules.
 
-State: Software checks verified; emulator gates dropped by Len in revision 2.
+State: Complete - checkpoint 895c9400dd5f320b7cd5de107bb14e0d32ba8a7a, with follow-up 746c61d43d549899a60fe33d1c83e00fe512de0f; emulator gates dropped by Len in revision 2.
 
 ### Tasks
 
@@ -179,7 +179,7 @@ State: Software checks verified; emulator gates dropped by Len in revision 2.
 - [x] Review demo isolation, account boundaries, first-run and return-user navigation, accessibility, screenshots, correctness, scope, dependencies, and unrelated changes.
 - [x] Update this plan, the evidence record, the specification index, and the current handoff with actual results.
 - [x] Stage only reviewed Phase 3 paths and inspect the staged diff; preserve any unrelated test-generated screenshot changes.
-- [ ] Commit the reviewed phase as `feat(mobile): isolate demo access from live accounts` and verify Git reports success; verify the hash from Git, since this file cannot hold its own commit hash.
+- [x] Commit the reviewed phase as `feat(mobile): isolate demo access from live accounts` and verify Git reports success; Git reports it as 895c9400dd5f320b7cd5de107bb14e0d32ba8a7a.
 
 Phase completion requires all listed gates that revision 2 did not drop and a successful local commit.
 
