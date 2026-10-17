@@ -22,6 +22,7 @@ Updated: 2026-10-17T14:02:42+08:00
 | Plan | PLAN-003 | [plans/UI-REDESIGN-implementation.md](plans/UI-REDESIGN-implementation.md) | 1 | Approved; all six phases complete and committed locally | - |
 | Plan | PLAN-004 | [plans/FEAT-007-implementation.md](plans/FEAT-007-implementation.md) | 1 | Approved; all five phases complete and committed locally; EVID-003 audit remains incomplete | - |
 | Plan | PLAN-005 | [plans/FEAT-001-auth-entry-implementation.md](plans/FEAT-001-auth-entry-implementation.md) | 2 | Approved with FEAT-001 revision 4; all three phases complete and committed; API 24 and API 36 emulator gates dropped by Len in revision 2 | - |
+| Plan | PLAN-006 | [plans/FEAT-005-android-writes-implementation.md](plans/FEAT-005-android-writes-implementation.md) | 1 | Awaiting approval; fixes ISS-002 Android write routes under existing FEAT-002 through FEAT-005 requirements | - |
 | Evidence | EVID-001 | [evidence/MVP-verification.md](evidence/MVP-verification.md) | 14 | PLAN-001 complete; PLAN-002 complete | - |
 | Evidence | EVID-002 | [evidence/UI-redesign-verification.md](evidence/UI-redesign-verification.md) | 1 | PLAN-003 complete and locally verified; physical-device and production checks pending | - |
 | Evidence | EVID-003 | [evidence/security-audit-2026-10-04/REPORT.md](evidence/security-audit-2026-10-04/REPORT.md) | 1 | Audit remains incomplete with no confirmed findings; PLAN-004 local remediation dispositions are linked in EVID-004 and independent validation remains pending | - |
@@ -41,6 +42,8 @@ Most recently completed implementation plan: [PLAN-004 revision 1](plans/FEAT-00
 
 Most recently completed implementation plan: [PLAN-005 revision 2](plans/FEAT-001-auth-entry-implementation.md), paired with [FEAT-001 revision 4](features/FEAT-001-access-dashboard.md), covering Android sign-in, invitation-based account setup, session restoration, and isolated demo access; Len authorized revision 1 and FEAT-001 revision 4 in chat with "Execute the implementation plan $clean-code".
 PLAN-005 revision 2 records Len's 2026-10-05 chat decision to drop the API 24 and API 36 emulator gates: "Yes proceed. Commit these changes then push to github. Yes you can delete now and accept dropping"; all three phases are complete and committed, and Phase 3 is verified by software checks and the API 37 emulator only.
+
+Draft awaiting approval: [PLAN-006 revision 1](plans/FEAT-005-android-writes-implementation.md) corrects the Android member, task, and announcement write routes recorded as ISS-002 and makes Android report saves only after the server confirms them; it proposes no feature spec revision because FEAT-002 through FEAT-005 already define the behavior.
 
 PLAN-001 execution was authorized by Len on 2026-09-16T21:57:07+08:00. PLAN-002 revision 3 and the previously approved baseline revisions were approved by Len on 2026-10-03T22:31:00+08:00.
 

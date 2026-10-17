@@ -23,4 +23,6 @@ Most recently completed plan: [PLAN-004](docs/plans/FEAT-007-implementation.md),
 
 Most recently completed plan: [PLAN-005](docs/plans/FEAT-001-auth-entry-implementation.md), revision 2, paired with [FEAT-001](docs/features/FEAT-001-access-dashboard.md), revision 4. It covers a dedicated Android sign-in page, invitation-only account setup, safe session restoration, and isolated demo access; Len authorized revision 1 with "Execute the implementation plan $clean-code" and revision 2 dropped the API 24 and API 36 emulator gates; all three phases are complete and committed at `a3d9e9648abadede8b11dacaede1d9e14ffab325`, `de653b9b52728842ba7e5ebde6660ecc1eb5ac55`, and `895c9400dd5f320b7cd5de107bb14e0d32ba8a7a`, with follow-up `746c61d43d549899a60fe33d1c83e00fe512de0f`.
 
+Draft awaiting approval: [PLAN-006](docs/plans/FEAT-005-android-writes-implementation.md), revision 1, fixes the Android write routes recorded as ISS-002 in two phases; no execution is authorized until Len approves that exact revision.
+
 EVID-003 records ten unvalidated audit candidates, not confirmed vulnerabilities. PLAN-004 validates each candidate with synthetic fixtures, addresses reproduced issues in five continuous phases, and records candidates that cannot be reproduced without claiming them as findings.

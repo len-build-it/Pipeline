@@ -121,7 +121,7 @@ Local PostgreSQL on port 5433, the API 37 Android emulator, and Microsoft Edge w
 | P7 async throw test expectation | 0, resolved | In api_client_test.dart expect(() => ..., throwsA(...)) did not await future; changed to await expectLater. | All API client tests passing. |
 | P8 E2E user name selector | 0, resolved | In tests/e2e/e2e-workflow.spec.js locator looked for #current-user-name instead of .user-name; updated selector. | E2E user name verification passing. |
 | ISS-001 clock-dependent overview test (PLAN-002 baseline) | 1, resolved on attempt 2 | `npm run test:auth` failed 21/22 because fixed seed dates had passed; the test setup now pins seed due dates and publication dates relative to today, with expected values unchanged. | Auth suite passing 26/26. |
-| ISS-002 Android API contract mismatch (partly fixed in PLAN-002 Phase 5) | 0, partly open | Sign-in, organizations, and member and task reads now match the server, and the app starts the API-backed repository. Android write calls for members, tasks, and announcements still use routes the server does not serve. | Len decides whether to authorize fixing the remaining Android write routes. |
+| ISS-002 Android API contract mismatch (partly fixed in PLAN-002 Phase 5) | 0, partly open | Sign-in, organizations, and member and task reads now match the server, and the app starts the API-backed repository. Android write calls for members, tasks, and announcements still use routes the server does not serve. A 2026-10-17 source comparison confirmed the member and task routes are wrong, found that publish-on-create sends `status` instead of `publish`, and found that Android reports success before the server answers. | Len approves or revises [PLAN-006 revision 1](docs/plans/FEAT-005-android-writes-implementation.md), drafted 2026-10-17. |
 | ISS-003 concurrent finance edit returned 404 (PLAN-002 Phase 2) | 0, resolved on attempt 1 | Locking read joined `users` on `updated_by` and lost the row after a concurrent update; the lock is now a single-table `FOR UPDATE`. | Finance suite passing 59/59 on seven consecutive runs. |
 | ISS-004 web real sign-in stored no session (PLAN-002 Phase 3) | 0, resolved on attempt 1 | Duplicate `getActions` in `web/js/app.js` hid `signInRealUser`; real sign-in showed demo data without a token. Merged the definitions and cleared fixture data for real sessions. | MVP and finance browser journeys passing. |
 | ISS-005 MVP e2e journey depended on the clock (PLAN-002 Phase 3) | 0, resolved on attempt 1 | Test sent `publishImmediately` instead of the API field `publish`; corrected the field, assertion unchanged. | `npm run test:e2e` passing 11/11. |
@@ -149,6 +149,7 @@ PLAN-002, since revision 2, replaces this three-attempt stop at Len's direction 
 
 No approved PLAN-005 implementation work remains; Phase 3 is commit `895c9400dd5f320b7cd5de107bb14e0d32ba8a7a`, pushed to `origin/codex/organization-manager-mvp`.
 The follow-up `fix(mobile): announce demo banner to screen readers` is commit `746c61d43d549899a60fe33d1c83e00fe512de0f`; on 2026-10-17 `git ls-remote` showed it as the head of `origin/codex/organization-manager-mvp`, so it has been pushed.
+[PLAN-006 revision 1](docs/plans/FEAT-005-android-writes-implementation.md), which fixes ISS-002, awaits Len's approval of that exact revision; no PLAN-006 code has been written.
 Open decisions for Len: whether to keep or remove the doubled field labels seen on API 37, and whether to shorten the Announcements bottom-bar label that wraps at 200 percent text.
 Len handles physical-device validation of sign-in, invitation setup, demo, and 200 percent text.
 If API 24 or API 36 emulator evidence is wanted later, install those system images through Android Studio's SDK Manager into the shared SDK, not into this workspace.
@@ -450,3 +451,15 @@ Twelve API 37 screenshots were added; see [account entry evidence](docs/evidence
 Not covered: API 24, API 36, physical devices, TalkBack itself, the offline-cache journey on an emulator, and error or stale-cache messages at 200 percent.
 The emulator font scale was restored to 1.0, the emulator and test API were stopped, and `mobile/build` was removed again.
 Follow-up checkpoint message: fix(mobile): announce demo banner to screen readers.
+
+## 2026-10-17 status scan and ISS-002 planning
+
+Recorded: 2026-10-17T14:02:42+08:00
+Len asked Claude Code to scan active work, then approved in chat: "I approve your recommendations you may execute them".
+That approval covered correcting stale status documents and drafting a plan for ISS-002; it is not approval of PLAN-006 revision 1 itself.
+`npx len-toolkit start` installed zero files and reported the existing `.gitignore` difference, which was preserved.
+Editorial corrections to this handoff, `IMPLEMENTATION_PLAN.md`, `docs/SPEC_INDEX.md`, and PLAN-005 were committed as `90fa4d9910878adfd2ba1decd170b47fc0f0d501` (`docs: reconcile plan status with git history`); they change no behavior or approval.
+A source comparison of `mobile/lib/services/api_client.dart` against `server/routes/*.js` confirmed ISS-002 and found two related defects, recorded in PLAN-006.
+No feature spec revision was drafted, because FEAT-002 through FEAT-005 already define the Android write behavior.
+No application code, tests, builds, databases, or emulators were run in this session.
+Next action: Len approves, revises, or strikes Phase 2 of PLAN-006 revision 1; execution starts only after that approval is recorded here.
