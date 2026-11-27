@@ -81,7 +81,7 @@ Checkpoint message: `feat(mobile): apply studio design and project workflow`
 
 ## Phase 7: Verification, merge, and push
 
-- [ ] Run every suite again, record results in `docs/evidence/B2-studio-verification.md`, update the handoff, merge into `master`, and push `master`.
+- [x] Run every suite again, record results in `docs/evidence/B2-studio-verification.md`, update the handoff, merge into `master`, and push `master`.
 
 Checkpoint message: `test(b2): verify studio redesign release`
 

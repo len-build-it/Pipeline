@@ -59,3 +59,16 @@ The demo data now uses projects, keys, and dates relative to today.
 
 Emulator attempt: the `Medium_Phone` AVD was started once, but `adb` still reported `emulator-5554 offline` after more than five minutes, so no emulator screenshots or scenarios were captured for this phase; emulator and physical-device behavior remain unverified.
 Known limit carried from ISS-002: Android status writes still use the routes PLAN-006 is meant to fix, and the Blocked flag is shown on Android but cannot yet be changed there.
+
+## Phase 7: Final verification and release
+
+Run on 2026-11-28 after the Android commit.
+
+| Command | Result |
+| --- | --- |
+| `npm test` | auth 28, members 22, tasks 47, announcements 25, finance 124, security 16; all passed. |
+| `npm run test:ui` | 18 of 18 passed on the committed web code. |
+| `npm run test:e2e` | 15 of 15 passed on the committed web code. |
+| `flutter analyze` and `flutter test` | No issues; 78 passed, 2 skipped. |
+
+Deployment note: an existing database needs `npm run db:migrate` to apply migration 004 before the new web and Android builds are used against it.
