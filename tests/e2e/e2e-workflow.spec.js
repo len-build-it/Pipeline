@@ -42,7 +42,7 @@ test.describe('Integrated E2E Workflow with Real Backend (P8 / FEAT-001 through 
     await page.locator('#btn-submit-signin').click();
 
     // Verify Overview loaded for Alex in AqOne
-    await expect(page.locator('h1')).toHaveText('Overview');
+    await expect(page.locator('h1[data-page="for-you"]')).toBeVisible();
     await expect(page.locator('.user-name')).toContainText('Alex Rivera');
     await page.screenshot({ path: `${screenshotsDir}/p8-e2e-overview.png`, fullPage: true });
 
@@ -103,7 +103,7 @@ test.describe('Integrated E2E Workflow with Real Backend (P8 / FEAT-001 through 
 
     // View Members list in browser
     await page.locator('#nav-btn-members').click();
-    await expect(page.locator('h1')).toHaveText('Members');
+    await expect(page.locator('h1')).toContainText('people');
     await page.screenshot({ path: `${screenshotsDir}/p8-e2e-members.png`, fullPage: true });
 
     // =========================================================================
@@ -119,7 +119,7 @@ test.describe('Integrated E2E Workflow with Real Backend (P8 / FEAT-001 through 
 
     // View Tasks in browser
     await page.locator('#nav-btn-tasks').click();
-    await expect(page.locator('h1')).toHaveText('Tasks');
+    await expect(page.locator('h1')).toHaveText('All tasks');
     await page.screenshot({ path: `${screenshotsDir}/p8-e2e-tasks.png`, fullPage: true });
 
     // Member completes the task via API (updating status to Done)

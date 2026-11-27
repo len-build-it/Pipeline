@@ -41,31 +41,31 @@ Checkpoint message: `feat(tasks): add projects keys and review workflow`
 ## Phase 3: Web foundation
 
 Requirements: PROD-005 revision 5 visual system and navigation; UI-REQ-001, UI-REQ-006, UI-REQ-007, UI-REQ-013, UI-REQ-014, UI-REQ-015.
-State: Not started.
+State: Complete; committed together with the other web phases as `feat(ui): apply studio web redesign`.
 
-- [ ] Self-hosted fonts and B2 tokens in `web/css/styles.css`; workspace rail, project panel, top bar, and phone bottom bar in `web/js/app.js`.
-- [ ] Demo tools render only in the demo build; one Manila date helper replaces fixed dates; member counts count people.
-- [ ] Check: `npm run test:ui` and `npm run test:e2e` pass, with selectors updated only where the navigation markup changed.
+- [x] Self-hosted fonts and B2 tokens in `web/css/styles.css`; workspace rail, project panel, top bar, and phone bottom bar in `web/js/app.js`.
+- [x] Demo tools render only in the demo build; one Manila date helper replaces fixed dates; member counts count people.
+- [x] Check: `npm run test:ui` and `npm run test:e2e` pass, with selectors updated only where the navigation markup changed.
 
 Checkpoint message: `feat(ui): apply studio shell and navigation`
 
 ## Phase 4: Web work screens
 
 Requirements: PROD-005 revision 5 For you, Projects, and Task panel; UI-REQ-002, UI-REQ-003, UI-REQ-009.
-State: Not started.
+State: Complete; committed together with the other web phases as `feat(ui): apply studio web redesign`.
 
-- [ ] For you with the due-date river and a List switch; project List, Board, and Timeline over one toolbar; task panel with workflow stations, key, branch name, and save-on-change fields.
-- [ ] Check: `npm run test:ui` and `npm run test:e2e`; screenshots at 375, 768, 1024, and 1440 pixels in `docs/evidence/screenshots/b2-studio/`.
+- [x] For you with the due-date river and a List switch; project List, Board, and Timeline over one toolbar; task panel with workflow stations, key, branch name, and save-on-change fields.
+- [x] Check: `npm run test:ui` and `npm run test:e2e`; screenshots at 375, 768, 1024, and 1440 pixels in `docs/evidence/screenshots/b2-studio/`.
 
 Checkpoint message: `feat(ui): add studio home and project views`
 
 ## Phase 5: Web members, announcements, and finance
 
 Requirements: PROD-005 revision 5 Members, Announcements, and Finance; UI-REQ-010 through UI-REQ-012.
-State: Not started.
+State: Complete; committed together with the other web phases as `feat(ui): apply studio web redesign`.
 
-- [ ] One row per person with a due-work strip; announcement feed on a vertical band; finance month band and budget bar above the existing ledger and reports.
-- [ ] Check: `npm test`, `npm run test:ui`, `npm run test:e2e`, and screenshots.
+- [x] One row per person with a due-work strip; announcement feed on a vertical band; finance month band and budget bar above the existing ledger and reports.
+- [x] Check: `npm test`, `npm run test:ui`, `npm run test:e2e`, and screenshots.
 
 Checkpoint message: `feat(ui): restyle members announcements and finance`
 

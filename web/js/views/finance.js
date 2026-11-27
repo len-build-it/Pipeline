@@ -4,6 +4,7 @@
  */
 
 import { escapeHtml, orgLabel, formatPhp, formatManilaTime, manilaToday } from '../format.js';
+import { dateBand, inkOn, todayIso, PROJECT_COLORS } from '../studio.js';
 import { createFinanceApi, saveDownload } from '../finance-api.js';
 import { openExpenseForm, openBudgetForm, openHistory, historyTableHtml } from './finance-forms.js';
 import { openImport } from './finance-import.js';
@@ -256,6 +257,43 @@ function createFinancePage(container, state, orgId) {
     `;
   }
 
+  /** The month's expenses pinned to the date band (PROD-005 revision 5 Finance); the table below stays the record. */
+  function monthBandHtml() {
+    const days = Number(lastDayOfMonth(month).slice(8, 10));
+    const shown = data.expenses.expenses.filter(e => !e.voided && e.occurredOn.startsWith(month));
+    if (shown.length === 0) return '';
+    const cell = 31;
+    const categories = [...new Set(shown.map(e => e.category))];
+    const used = { above: [], below: [] };
+    const tags = shown.slice().sort((a, b) => a.occurredOn.localeCompare(b.occurredOn)).map((e, index) => {
+      const day = Number(e.occurredOn.slice(8, 10));
+      const x = 12 + (day - 1) * cell + cell / 2;
+      const color = PROJECT_COLORS[categories.indexOf(e.category) % PROJECT_COLORS.length];
+      let side = index % 2 === 0 ? 'above' : 'below';
+      const overlaps = (lane) => used[lane].some(([a, b]) => x < b + 8 && x + 150 > a - 8);
+      if (overlaps(side)) side = side === 'above' ? 'below' : 'above';
+      if (overlaps(side)) return '';
+      used[side].push([x, x + 150]);
+      const top = side === 'above' ? 18 : 158;
+      return `
+        <span aria-hidden="true" class="river-stem" style="left:${x - 1}px;top:${side === 'above' ? 78 : 139}px;height:${side === 'above' ? 33 : 19}px;background:${color}"></span>
+        <span class="finance-tag" style="left:${x}px;top:${top}px;background:${color};color:${inkOn(color)};border-radius:${side === 'above' ? '14px 14px 14px 3px' : '3px 14px 14px 14px'}">
+          <strong>${escapeHtml(formatPhp(e.amount))}</strong><span>${escapeHtml(e.description)}</span>
+        </span>`;
+    }).join('');
+    return `
+      <section class="section-panel" aria-labelledby="finance-band-title" style="background:transparent;padding-left:0">
+        <h2 class="section-panel-title" id="finance-band-title">This month at a glance</h2>
+        <div class="finance-band-scroll">
+          <div class="finance-band" style="width:${24 + days * cell}px">
+            <div style="position:absolute;left:0;right:0;top:111px">${dateBand(`${month}-01`, days, todayIso(state), { cell })}</div>
+            ${tags}
+          </div>
+        </div>
+        <p class="form-help-text">Each tag is one expense on the day it happened, colored by category. The table below lists every expense.</p>
+      </section>`;
+  }
+
   function historyHtml() {
     return `
       <section class="section-panel" aria-labelledby="finance-history-title">
@@ -269,7 +307,7 @@ function createFinancePage(container, state, orgId) {
   }
 
   function renderBody() {
-    body.innerHTML = reportSectionHtml(data.report, data.budgets) + expensesHtml() + historyHtml();
+    body.innerHTML = monthBandHtml() + reportSectionHtml(data.report, data.budgets) + expensesHtml() + historyHtml();
     bindBody();
   }
 

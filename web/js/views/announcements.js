@@ -3,197 +3,149 @@
  * Requirements: FEAT-004/REQ-001 through REQ-008; PROD-005/UI-REQ-001 through 007
  */
 
-import { escapeHtml, orgLabels } from '../format.js';
+import { escapeHtml, orgLabel, orgLabels } from '../format.js';
+import { todayIso, daysBetween, monthDay, avatar } from '../studio.js';
 
 export function renderAnnouncements(container, state, actions) {
   const { currentUser, currentScope } = state;
   const isOwner = currentUser.isGlobalOwner;
   const userMembership = currentUser.memberships.find(m => m.orgId === currentScope);
-  const isLead = isOwner || (userMembership && userMembership.role === 'Lead');
+  const isLead = isOwner || (userMembership && (userMembership.role === 'Lead' || userMembership.role === 'Owner'));
+  const today = todayIso(state);
 
   let searchQuery = '';
-  let showArchived = false;
+  let tab = 'published';
+
+  function canSeeDraft(a) {
+    return isOwner || a.targetOrgs.every(t => {
+      const m = currentUser.memberships.find(mem => mem.orgId === t);
+      return m && (m.role === 'Lead' || m.role === 'Owner');
+    });
+  }
 
   function getScopedAnnouncements() {
-    let list = state.announcements;
-
-    if (showArchived) {
-      list = list.filter(a => a.archived);
-    } else {
-      list = list.filter(a => !a.archived);
-    }
-
-    // Draft privacy: regular members NEVER see drafts!
-    if (!isOwner) {
-      list = list.filter(a => {
-        if (a.status === 'draft') {
-          // Can only see draft if lead in ALL target orgs of the draft
-          return a.targetOrgs.every(t => {
-            const m = currentUser.memberships.find(mem => mem.orgId === t);
-            return m && m.role === 'Lead';
-          });
-        }
-        return true;
-      });
-    }
-
+    let list = state.announcements.filter(a => a.status !== 'draft' || canSeeDraft(a));
     if (currentScope !== 'all') {
       list = list.filter(a => a.targetOrgs.includes(currentScope));
     } else if (!isOwner) {
       const allowed = currentUser.memberships.map(m => m.orgId);
       list = list.filter(a => a.targetOrgs.some(t => allowed.includes(t)));
     }
-
     return list;
   }
 
-  function getFilteredAnnouncements() {
+  function getTabAnnouncements() {
     let list = getScopedAnnouncements();
-
+    if (tab === 'archived') list = list.filter(a => a.archived);
+    else list = list.filter(a => !a.archived && (tab === 'drafts' ? a.status === 'draft' : a.status === 'published'));
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter(a => a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q));
     }
-
-    // Sort: published newest first, drafts at top if visible
-    return [...list].sort((a, b) => {
-      if (a.status === 'draft' && b.status !== 'draft') return -1;
-      if (b.status === 'draft' && a.status !== 'draft') return 1;
-      const dateA = a.publishedAt || a.id;
-      const dateB = b.publishedAt || b.id;
-      return dateB.localeCompare(dateA);
-    });
+    return [...list].sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
   }
 
-  function updateSummary() {
-    const list = getScopedAnnouncements();
-    container.querySelector('[data-announcement-metric="total"] .stat-card-value').textContent = list.length;
-    container.querySelector('[data-announcement-metric="published"] .stat-card-value').textContent = list.filter(a => a.status === 'published').length;
-    container.querySelector('[data-announcement-metric="drafts"] .stat-card-value').textContent = list.filter(a => a.status === 'draft').length;
+  function relative(iso) {
+    if (!iso) return 'Not published';
+    const days = daysBetween(iso.slice(0, 10), today);
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    return `${days} days ago`;
   }
 
   function renderList() {
-    const list = getFilteredAnnouncements();
-    const listContainer = container.querySelector('#announcements-list-container');
-    if (!listContainer) return;
+    const list = getTabAnnouncements();
+    const target = container.querySelector('#announcements-list-container');
+    if (!target) return;
 
     if (list.length === 0) {
-      listContainer.innerHTML = `
+      target.innerHTML = `
         <div class="state-box">
-          <p class="state-box-title">No announcements found</p>
-          <p class="state-box-desc">No messages matching your current filter.</p>
-          ${isLead && !showArchived ? `<button class="btn btn-primary btn-sm" id="btn-empty-create-announcement">New announcement</button>` : ''}
-        </div>
-      `;
-      listContainer.querySelector('#btn-empty-create-announcement')?.addEventListener('click', () => {
-        actions.openAnnouncementComposeModal();
-      });
+          <p class="state-box-title">${tab === 'drafts' ? 'No drafts' : tab === 'archived' ? 'Nothing archived' : 'No posts yet'}</p>
+          <p class="state-box-desc">Posts from leads in this workspace appear here, newest first.</p>
+          ${isLead && tab !== 'archived' ? '<button class="btn btn-primary btn-sm" id="btn-empty-create-announcement">Write a post</button>' : ''}
+        </div>`;
+      target.querySelector('#btn-empty-create-announcement')?.addEventListener('click', () => actions.openAnnouncementComposeModal());
       return;
     }
 
-    listContainer.innerHTML = `
-      <p class="page-result-count" aria-live="polite">${list.length} ${list.length === 1 ? 'announcement' : 'announcements'} shown</p>
-      <div class="announcement-record-list">
-        ${list.map(a => `
-          <article class="responsive-record-card announcement-record-card" id="announcement-card-${a.id}">
-            <div class="announcement-record-heading">
-              <div>
-                <div class="record-card-chips">
-                  <span class="badge badge-${a.status}">${a.status}</span>
-                  ${a.archived ? `<span class="badge badge-archived">Archived</span>` : ''}
-                  <span class="badge badge-neutral">Audience: ${escapeHtml(orgLabels(state, a.targetOrgs))}</span>
+    target.innerHTML = `
+      <p class="page-result-count" aria-live="polite">${list.length} ${list.length === 1 ? 'post' : 'posts'} shown</p>
+      <section class="feed" aria-label="Posts, newest first">
+        <span class="feed-band" aria-hidden="true"></span>
+        ${list.map(a => {
+          const { month, day } = monthDay((a.publishedAt || today).slice(0, 10));
+          const fresh = a.status === 'published' && a.publishedAt && daysBetween(a.publishedAt.slice(0, 10), today) <= 1;
+          return `
+            <article class="feed-item" id="announcement-card-${escapeHtml(a.id)}">
+              <span class="feed-date" aria-hidden="true">${month.toUpperCase()}<br>${day}</span>
+              <span class="feed-pin${fresh ? ' is-unread' : ''}" aria-hidden="true"></span>
+              <span class="feed-link" aria-hidden="true"></span>
+              <div class="feed-card">
+                <div class="feed-meta">
+                  ${fresh ? '<span class="blocked-tag" style="background:var(--today);color:var(--ink)">New</span>' : ''}
+                  ${a.status === 'draft' ? '<span class="label-chip">Draft</span>' : ''}
+                  ${a.archived ? '<span class="label-chip">Archived</span>' : ''}
+                  ${a.targetOrgs.map(o => `<span class="label-chip">${escapeHtml(orgLabel(state, o))}</span>`).join('')}
                 </div>
-                <button type="button" class="record-title-link btn-view-announcement" data-ann-id="${a.id}">${escapeHtml(a.title)}</button>
+                <h2><button type="button" class="btn-view-announcement" data-ann-id="${escapeHtml(a.id)}">${escapeHtml(a.title)}</button></h2>
+                <p style="margin:0;line-height:1.55;color:#3F4370">${escapeHtml(a.body.length > 220 ? `${a.body.slice(0, 220)}...` : a.body)}</p>
+                <div class="feed-meta">
+                  ${avatar(a.authorName, state.members.find(m => m.userId === a.authorId)?.avatarColor, 26)}
+                  <strong style="color:var(--ink)">${escapeHtml(a.authorName)}</strong>
+                  <span>${escapeHtml(relative(a.publishedAt))}</span>
+                </div>
               </div>
-              <div>
-                <button class="btn btn-secondary btn-sm btn-view-announcement" data-ann-id="${a.id}">Read more</button>
-              </div>
-            </div>
-            <p style="font-size:0.8125rem; color:var(--color-text-muted); margin:var(--spacing-1) 0;">
-              By <strong>${escapeHtml(a.authorName)}</strong> ${a.publishedAt ? `• Published on ${a.publishedAt.slice(0, 10)}` : '• Draft (Unpublished)'}
-            </p>
-            <div class="announcement-record-body">
-              ${escapeHtml(a.body)}
-            </div>
-          </article>
-        `).join('')}
-      </div>
-    `;
+            </article>`;
+        }).join('')}
+      </section>`;
 
-    listContainer.querySelectorAll('.btn-view-announcement').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const annId = e.currentTarget.getAttribute('data-ann-id');
-        openAnnouncementDetailModal(annId, state, actions);
-      });
+    target.querySelectorAll('.btn-view-announcement').forEach(btn => {
+      btn.addEventListener('click', (e) => openAnnouncementDetailModal(e.currentTarget.getAttribute('data-ann-id'), state, actions));
     });
   }
+
+  const scoped = getScopedAnnouncements();
+  const draftCount = scoped.filter(a => !a.archived && a.status === 'draft').length;
 
   container.innerHTML = `
     <header class="page-header">
       <div class="page-title-group">
         <h1>Announcements</h1>
-        <p>Targeted broadcasts, publications, and updates across organizations.</p>
+        <p>News from leads in ${currentScope === 'all' ? 'all workspaces' : escapeHtml(orgLabel(state, currentScope))}, newest first.</p>
       </div>
       <div class="page-actions">
-        ${isLead ? `
-          <button class="btn btn-primary" id="btn-create-announcement">New announcement</button>
-        ` : ''}
+        ${isLead ? '<button class="btn btn-primary" id="btn-create-announcement">Write a post</button>' : ''}
       </div>
     </header>
 
-    <div class="content-area">
-      <section class="grid-cards page-summary-grid" aria-label="Announcement summary">
-        <article class="stat-card stat-card-hero" data-announcement-metric="total">
-          <div class="stat-card-title">Visible announcements</div>
-          <div class="stat-card-value">${getScopedAnnouncements().length}</div>
-          <div class="stat-card-sub">In the selected organization scope</div>
-        </article>
-        <article class="stat-card stat-card-support stat-card-support-aqua" data-announcement-metric="published">
-          <div class="stat-card-title">Published</div>
-          <div class="stat-card-value">${getScopedAnnouncements().filter(a => a.status === 'published').length}</div>
-        </article>
-        <article class="stat-card stat-card-support stat-card-support-lime" data-announcement-metric="drafts">
-          <div class="stat-card-title">Drafts</div>
-          <div class="stat-card-value">${getScopedAnnouncements().filter(a => a.status === 'draft').length}</div>
-        </article>
-      </section>
-
-      <section class="page-tools" aria-label="Announcement search and filters">
-        <div class="search-field">
-          <label for="announcement-search" class="form-label">Search announcements</label>
-          <input type="search" id="announcement-search" class="filter-input" placeholder="Title or message text" />
+    <div class="content-area" style="padding-top:0">
+      <section class="project-toolbar" style="padding-left:0" aria-label="Announcement views and search">
+        <div class="view-switch" role="group" aria-label="Post state">
+          <button type="button" data-ann-tab="published" aria-pressed="true">Published</button>
+          ${isLead ? `<button type="button" data-ann-tab="drafts" aria-pressed="false">Drafts${draftCount ? ` ${draftCount}` : ''}</button>` : ''}
+          <button type="button" data-ann-tab="archived" aria-pressed="false">Archived</button>
         </div>
-        <label class="filter-checkbox">
-          <input type="checkbox" id="announcement-archived-checkbox" />
-          Show archived
-        </label>
+        <label for="announcement-search" class="visually-hidden">Search announcements</label>
+        <input type="search" id="announcement-search" class="filter-input" placeholder="Search posts" style="max-width:260px" />
       </section>
-
-      <section class="section-panel">
-        <div id="announcements-list-container"></div>
-      </section>
+      <div id="announcements-list-container"></div>
     </div>
   `;
 
-  container.querySelector('#announcement-search')?.addEventListener('input', (e) => {
-    searchQuery = e.target.value;
-    renderList();
-  });
-
-  container.querySelector('#announcement-archived-checkbox')?.addEventListener('change', (e) => {
-    showArchived = e.target.checked;
-    updateSummary();
-    renderList();
-  });
-
-  if (isLead) {
-    container.querySelector('#btn-create-announcement')?.addEventListener('click', () => {
-      actions.openAnnouncementComposeModal();
+  container.querySelectorAll('[data-ann-tab]').forEach(button => {
+    button.addEventListener('click', () => {
+      tab = button.dataset.annTab;
+      container.querySelectorAll('[data-ann-tab]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      renderList();
     });
-  }
+  });
+  container.querySelector('#announcement-search').addEventListener('input', (e) => { searchQuery = e.target.value; renderList(); });
+  container.querySelector('#btn-create-announcement')?.addEventListener('click', () => actions.openAnnouncementComposeModal());
 
   renderList();
 }
+
 
 /**
  * Announcement Detail / View Modal

@@ -22,7 +22,7 @@ async function signIn(page, email) {
   await page.locator('#signin-email').fill(email);
   await page.locator('#signin-password').fill('password123456');
   await page.locator('#btn-submit-signin').click();
-  await expect(page.locator('h1')).toHaveText('Overview');
+  await expect(page.locator('h1[data-page="for-you"]')).toBeVisible();
 }
 
 /** Opens Finance and widens the date filter so records from any date are listed. */
@@ -263,7 +263,7 @@ test.describe('Finance workspace with the real backend (PLAN-002 Phase 3 / FEAT-
     expect(facts['Total amount']).toBe(250.55);
 
     // Existing destinations still work in the same session.
-    for (const [button, title] of [['#nav-btn-overview', 'Overview'], ['#nav-btn-members', 'Members'], ['#nav-btn-tasks', 'Tasks'], ['#nav-btn-announcements', 'Announcements']]) {
+    for (const [button, title] of [['#nav-btn-overview', /^(Morning|Afternoon|Evening), /], ['#nav-btn-members', /people/], ['#nav-btn-tasks', 'All tasks'], ['#nav-btn-announcements', 'Announcements']]) {
       await page.locator(button).click();
       await expect(page.locator('h1')).toHaveText(title);
     }
@@ -726,7 +726,12 @@ test.describe('Finance workspace with the real backend (PLAN-002 Phase 3 / FEAT-
       { width: 1440, height: 900, name: 'desktop' },
     ]) {
       await page.setViewportSize({ width, height });
-      await page.locator(width <= 768 ? '#mob-nav-finance' : '#nav-btn-finance').click();
+      if (width <= 768) {
+        await page.locator('#mob-nav-more').click();
+        await page.locator('#mob-nav-finance').click();
+      } else {
+        await page.locator('#nav-btn-finance').click();
+      }
       await expect(page.locator('#finance-filter-form')).toBeVisible();
       await page.locator('#finance-from').fill('2020-01-01');
       await page.locator('#finance-filter-form button[type="submit"]').click();
