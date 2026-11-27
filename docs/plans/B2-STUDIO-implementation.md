@@ -29,12 +29,12 @@ Checkpoint message: `docs(b2): record approved studio redesign and projects work
 ## Phase 2: Projects, keys, workflow statuses, and Blocked flag in the API
 
 Requirements: FEAT-008/REQ-001 through REQ-008.
-State: Not started.
+State: Complete.
 
-- [ ] Migration `004_projects_workflow.sql`: projects table, default General project per organization, task project and number, To do and In review statuses, blocked flag, data migration of Backlog and Blocked, inside one transaction.
-- [ ] Project service and routes; task service accepts project, returns key and blocked, maps legacy statuses, assigns numbers atomically, filters by project and blocked, and lets assignees change the flag.
-- [ ] Overview returns the caller's assigned open tasks; seed and demo fixtures use projects, keys, and new statuses.
-- [ ] Check: `npm test` passes with new tests for each FEAT-008 requirement.
+- [x] Migration `004_projects_workflow.sql`: projects table, default General project per organization, task project and number, To do and In review statuses, blocked flag, data migration of Backlog and Blocked, inside one transaction.
+- [x] Project service and routes; task service accepts project, returns key and blocked, maps legacy statuses, assigns numbers atomically, filters by project and blocked, and lets assignees change the flag.
+- [x] Overview returns the caller's assigned open tasks; the database seed uses projects, keys, and new statuses; the web demo fixtures move to Phase 3 with the web shell.
+- [x] Check: `npm test` passes with new tests for each FEAT-008 requirement.
 
 Checkpoint message: `feat(tasks): add projects keys and review workflow`
 
