@@ -1,10 +1,10 @@
 # Current handoff
 
 Created: 2026-09-16T21:15:03+08:00
-Updated: 2026-10-17T14:02:42+08:00
-State: FEAT-001 through FEAT-006 implementation and local software MVP remain complete; all six approved Lagoon redesign phases and all five approved PLAN-004 phases are committed and locally verified; PLAN-005 Phases 1 and 2 are committed; Phase 3 passed its software checks and its API 24 and API 36 emulator gates were dropped by Len in PLAN-005 revision 2.
-Feature: FEAT-001 Android sign-in, invitation-based account setup, safe session restoration, and isolated demo access; revision 4 and PLAN-005 revision 2 are approved; all three phases are implemented and committed; the first-run journey passed on the API 37 emulator at 100 and 200 percent text; API 24, API 36, and physical-device behavior for this feature is unverified.
-Intended executor: Codex executed Phases 1 through 3; Claude Code finished the Phase 3 checks and checkpoint on 2026-10-05.
+Updated: 2026-11-27T23:55:00+08:00
+State: PLAN-007 (B2 Studio redesign with projects and workflow) is approved and executing; earlier plans remain complete as recorded below.
+Feature: FEAT-008 projects, task keys, To do / In progress / In review / Done with a Blocked flag, and the PROD-005 revision 5 B2 Studio interface on web and Android.
+Intended executor: Claude Code, running overnight on Len's PC from 2026-11-27.
 
 ## Read first
 
@@ -47,6 +47,10 @@ Execution of PLAN-001 P1 through P8 proceeded continuously without routine phase
 | PLAN-002 Configurable finance implementation | 3 | Approved by Len in chat on 2026-10-03T22:31:00+08:00. |
 | PLAN-003 Lagoon UI redesign implementation | 1 | Approved by Len in chat on 2026-10-04T16:19:21+08:00. |
 | PLAN-004 Security hardening implementation | 1 | Approved by Len in chat on 2026-10-04T23:19:00+08:00: "Approve FEAT-007 revision 1 and PLAN-004 revision 1". |
+| PROD-003 Data model | 4 | Approved by Len in chat on 2026-11-27T23:42:13+08:00: "yes b2 is approved, yes to all, straight to main, yes will leave it on". |
+| PROD-005 UI and UX | 5 | Approved by Len in chat on 2026-11-27T23:42:13+08:00, same message. |
+| FEAT-008 Projects and workflow | 1 | Approved by Len in chat on 2026-11-27T23:42:13+08:00, same message. |
+| PLAN-007 B2 Studio implementation | 1 | Approved by Len in chat on 2026-11-27T23:43:17+08:00: "I approve of the plan, ill go sleep now gn". Authorizes phase commits, merging into master, and pushing master. |
 | PLAN-005 Android sign-in and account setup | 2 | Revision 1 approved with FEAT-001 revision 4 by Len in chat: "Execute the implementation plan $clean-code"; recorded 2026-10-05T08:34:42+08:00. Revision 2 drops the API 24 and API 36 emulator gates and authorizes committing and pushing, approved by Len in chat: "Yes proceed. Commit these changes then push to github. Yes you can delete now and accept dropping"; recorded 2026-10-05T09:56:00+08:00. |
 
 Allowed execution phases: PLAN-001 P1 through P8, PLAN-002 Phase 1 through Phase 6, PLAN-003 Phase 1 through Phase 6, and PLAN-004 Phase 1 through Phase 5 are complete and committed locally; PLAN-005 Phases 1 through 3 are complete and committed.

@@ -1,8 +1,8 @@
 # FEAT-003: Task management
 
 Created: 2026-09-16T21:15:03+08:00
-Updated: 2026-10-03T22:08:00+08:00
-Revision: 2
+Updated: 2026-11-27T23:50:00+08:00
+Revision: 3
 Status: Approved
 
 ## Purpose and success
@@ -58,7 +58,7 @@ Task updates must be atomic so a failed assignment or validation cannot leave a 
 
 The approved proposal includes title, description, organization, assignee, creator, status, priority, due date, labels, comments, and activity history.
 
-The initial status set is Backlog, In progress, Blocked, and Done.
+The initial status set was Backlog, In progress, Blocked, and Done; [FEAT-008](FEAT-008-projects-workflow.md) revision 1 replaces it with To do, In progress, In review, and Done plus a Blocked flag, and places tasks inside projects.
 
 The initial priority set is Low, Medium, and High.
 
@@ -67,3 +67,5 @@ The initial priority set is Low, Medium, and High.
 Use the proposed defaults, comment moderation, archival, date, and edit-conflict rules in [DATA_MODEL.md](../product/DATA_MODEL.md).
 
 Approved by Len in chat on 2026-09-16T21:57:07+08:00 for revision 2.
+
+Revision 3 is an editorial pointer to FEAT-008, whose behavior Len approved in chat on 2026-11-27T23:42:13+08:00.

@@ -1,7 +1,7 @@
 # Implementation plan entry point
 
 Created: 2026-09-16T21:46:00+08:00
-Updated: 2026-10-17T14:02:42+08:00
+Updated: 2026-11-27T23:55:00+08:00
 
 The completed MVP checklist is [PLAN-001](docs/plans/FEAT-001-implementation.md), revision 1.
 
@@ -26,3 +26,5 @@ Most recently completed plan: [PLAN-005](docs/plans/FEAT-001-auth-entry-implemen
 Draft awaiting approval: [PLAN-006](docs/plans/FEAT-005-android-writes-implementation.md), revision 1, fixes the Android write routes recorded as ISS-002 in two phases; no execution is authorized until Len approves that exact revision.
 
 EVID-003 records ten unvalidated audit candidates, not confirmed vulnerabilities. PLAN-004 validates each candidate with synthetic fixtures, addresses reproduced issues in five continuous phases, and records candidates that cannot be reproduced without claiming them as findings.
+
+Active plan: [PLAN-007](docs/plans/B2-STUDIO-implementation.md), revision 1, for [FEAT-008](docs/features/FEAT-008-projects-workflow.md) revision 1 and [PROD-005](docs/product/UI_UX_DESIGN.md) revision 5; Len approved it in chat on 2026-11-27T23:43:17+08:00: "I approve of the plan, ill go sleep now gn".
