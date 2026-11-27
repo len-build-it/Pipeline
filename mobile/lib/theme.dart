@@ -1,43 +1,54 @@
 import 'package:flutter/material.dart';
 
+/// B2 Studio palette (PROD-005 revision 5). Names are kept from the earlier palette so every screen restyles.
 class AppColors {
-  static const background = Color(0xFFE6FAF7);
-  static const backgroundCombined = Color(0xFFEEF2FF);
-  static const backgroundOffline = Color(0xFFEEF2F3);
+  static const ink = Color(0xFF1B1D3A);
+  static const today = Color(0xFFFFB547);
+  static const lateStrong = Color(0xFFC2380F);
+  static const background = Color(0xFFEEF0F7);
+  static const backgroundCombined = Color(0xFFEEF0F7);
+  static const backgroundOffline = Color(0xFFE6E7EE);
   static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF0B2A2E);
-  static const textMuted = Color(0xFF3F5B60);
-  static const divider = Color(0xFFD9EEF0);
-  static const border = Color(0xFF5B7B80);
-  static const primary = Color(0xFF0E7490);
-  static const primaryHover = Color(0xFF155E75);
+  static const text = ink;
+  static const textMuted = Color(0xFF5A5E86);
+  static const divider = Color(0xFFD9DCEA);
+  static const border = Color(0xFF9DA2C8);
+  static const primary = Color(0xFF2D5BFF);
+  static const primaryHover = Color(0xFF1A36A8);
   static const primaryText = Color(0xFFFFFFFF);
-  static const accent = aqua;
-  static const aqua = Color(0xFF22D3EE);
-  static const aquaSoft = Color(0xFFA5F3FC);
-  static const aquaTint = Color(0xFFCFFAFE);
-  static const mintTint = Color(0xFFD1FAE5);
-  static const lime = Color(0xFFBEF264);
-  static const limeSoft = Color(0xFFD9F99D);
-  static const limeTint = Color(0xFFECFCCB);
-  static const onLime = Color(0xFF1A2E05);
-  static const combinedSoft = Color(0xFFC7D2FE);
-  static const combinedTint = Color(0xFFE0E7FF);
-  static const danger = Color(0xFF991B1B);
-  static const dangerBg = Color(0xFFFEE2E2);
-  static const warning = Color(0xFF92400E);
-  static const warningBg = Color(0xFFFEF3C7);
-  static const info = Color(0xFF1E40AF);
-  static const infoBg = Color(0xFFDBEAFE);
-  static const success = Color(0xFF166534);
-  static const successBg = Color(0xFFDCFCE7);
-  static const neutral = Color(0xFF334155);
-  static const neutralBg = Color(0xFFE2E8F0);
+  static const accent = primary;
+  static const aqua = primary;
+  static const aquaSoft = Color(0xFFDCE3FF);
+  static const aquaTint = Color(0xFFEEF2FF);
+  static const mintTint = Color(0xFFE3F1E8);
+  static const lime = today;
+  static const limeSoft = Color(0xFFFFE7BF);
+  static const limeTint = Color(0xFFFFF4E0);
+  static const onLime = ink;
+  static const combinedSoft = Color(0xFFDCE3FF);
+  static const combinedTint = Color(0xFFEEF2FF);
+  static const danger = Color(0xFFA3300D);
+  static const dangerBg = Color(0xFFF7E3DC);
+  static const warning = Color(0xFF7A4A00);
+  static const warningBg = Color(0xFFFFF4E0);
+  static const info = primaryHover;
+  static const infoBg = Color(0xFFE2E8FF);
+  static const success = Color(0xFF237A48);
+  static const successBg = Color(0xFFE3F1E8);
+  static const neutral = Color(0xFF3F4370);
+  static const neutralBg = Color(0xFFDFE2EF);
+}
+
+/// Bundled under the SIL Open Font License; see assets/fonts/OFL-*.txt.
+class AppFonts {
+  static const display = 'Gabarito';
+  static const body = 'Golos Text';
 }
 
 ThemeData buildAppTheme() {
   return ThemeData(
     useMaterial3: true,
+    fontFamily: AppFonts.body,
     colorScheme: const ColorScheme.light(
       primary: AppColors.primary,
       onPrimary: AppColors.primaryText,
@@ -66,11 +77,13 @@ ThemeData buildAppTheme() {
         height: 1.5,
       ),
       titleLarge: TextStyle(
+        fontFamily: AppFonts.display,
         color: AppColors.text,
         fontSize: 30,
         fontWeight: FontWeight.w800,
       ),
       titleMedium: TextStyle(
+        fontFamily: AppFonts.display,
         color: AppColors.text,
         fontSize: 18,
         fontWeight: FontWeight.w800,
@@ -95,6 +108,7 @@ ThemeData buildAppTheme() {
       toolbarHeight: 72,
       centerTitle: false,
       titleTextStyle: TextStyle(
+        fontFamily: AppFonts.display,
         color: AppColors.text,
         fontSize: 18,
         fontWeight: FontWeight.w800,
@@ -102,29 +116,22 @@ ThemeData buildAppTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 80,
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.ink,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: AppColors.lime,
-      indicatorShape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.elliptical(26, 20),
-          topRight: Radius.elliptical(18, 28),
-          bottomRight: Radius.elliptical(28, 16),
-          bottomLeft: Radius.elliptical(16, 26),
-        ),
-      ),
+      indicatorColor: AppColors.today,
+      indicatorShape: const StadiumBorder(),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
           return const TextStyle(
-            color: AppColors.text,
+            color: Colors.white,
             fontSize: 12,
             fontWeight: FontWeight.w800,
           );
         }
         return const TextStyle(
-          color: AppColors.textMuted,
+          color: Color(0xFFB9BCE0),
           fontSize: 12,
           fontWeight: FontWeight.w600,
         );
@@ -133,14 +140,21 @@ ThemeData buildAppTheme() {
         if (states.contains(WidgetState.selected)) {
           return const IconThemeData(color: AppColors.onLime);
         }
-        return const IconThemeData(color: AppColors.textMuted);
+        return const IconThemeData(color: Color(0xFFB9BCE0));
       }),
     ),
     cardTheme: CardThemeData(
       color: AppColors.surface,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(4),
+          topRight: Radius.circular(18),
+          bottomRight: Radius.circular(18),
+          bottomLeft: Radius.circular(18),
+        ),
+      ),
       margin: EdgeInsets.zero,
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -193,14 +207,14 @@ ThemeData buildAppTheme() {
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: AppColors.lime,
-      foregroundColor: AppColors.onLime,
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
-          topLeft: Radius.elliptical(26, 20),
-          topRight: Radius.elliptical(18, 28),
-          bottomRight: Radius.elliptical(28, 16),
-          bottomLeft: Radius.elliptical(16, 26),
+          topLeft: Radius.circular(18),
+          topRight: Radius.circular(18),
+          bottomRight: Radius.circular(18),
+          bottomLeft: Radius.circular(5),
         ),
       ),
     ),

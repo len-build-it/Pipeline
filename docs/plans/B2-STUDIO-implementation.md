@@ -72,10 +72,10 @@ Checkpoint message: `feat(ui): restyle members announcements and finance`
 ## Phase 6: Android
 
 Requirements: FEAT-008 on Android, PROD-005 revision 5 Phone, UI-REQ-007, UI-REQ-013.
-State: Not started.
+State: Complete for software checks; emulator screenshots not captured because the emulator stayed offline.
 
-- [ ] Models, statuses, projects, and keys; theme and bundled fonts; five-item bottom bar with More; vertical river home; project list and board; task sheet with workflow stations.
-- [ ] Check: `flutter analyze` and `flutter test` in `mobile/`; API 37 emulator screenshots when the emulator starts, recorded separately from software checks.
+- [x] Models, statuses, projects, and keys; theme and bundled fonts; five-item bottom bar with More; vertical river home; project list and board; task sheet with workflow stations.
+- [x] Check: `flutter analyze` and `flutter test` in `mobile/`; API 37 emulator screenshots when the emulator starts, recorded separately from software checks.
 
 Checkpoint message: `feat(mobile): apply studio design and project workflow`
 

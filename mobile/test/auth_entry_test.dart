@@ -164,7 +164,7 @@ void main() {
       await tester.pumpWidget(TeamManagerApp(initialRepo: repo));
       await tester.pumpAndSettle();
       expect(calls, 0);
-      expect(find.text('Overview'), findsNothing);
+      expect(find.text('For you'), findsNothing);
       expect(find.text('Len'), findsNothing);
       expect(
         tester
@@ -302,7 +302,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('btn-sign-in')));
       await tester.pumpAndSettle();
-      expect(find.text('Overview'), findsWidgets);
+      expect(find.text('For you'), findsWidgets);
       final navigator = tester.state<NavigatorState>(
         find.byType(Navigator).last,
       );

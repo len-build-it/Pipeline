@@ -124,9 +124,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Demo - sample data'), findsOneWidget);
       for (final icon in [
-        Icons.people_outline,
+        Icons.task_alt_outlined,
         Icons.check_box_outlined,
         Icons.campaign_outlined,
+        Icons.more_horiz,
       ]) {
         await tester.tap(find.byIcon(icon));
         await tester.pumpAndSettle();

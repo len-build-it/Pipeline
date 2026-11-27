@@ -28,11 +28,32 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 0;
 
-  /// Finance is a secondary destination: the bottom bar keeps its four items.
+  /// Finance and Members live under More, matching phone web (PROD-005 revision 5, UI-REQ-013).
   void _openFinance() {
     Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => FinanceScreen(repo: widget.repo)));
+  }
+
+  void _openMembers() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Members')),
+          body: MembersScreen(repo: widget.repo),
+        ),
+      ),
+    );
+  }
+
+  void _signOut() {
+    if (widget.repo is AppRepository) {
+      (widget.repo as AppRepository).logout();
+    } else if (widget.onLeaveDemo != null) {
+      widget.onLeaveDemo!();
+    } else {
+      widget.repo.resetToInitial();
+    }
   }
 
   Future<void> _retryConnection() async {
@@ -118,7 +139,7 @@ class _HomeShellState extends State<HomeShell> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Organization',
+                    'Workspace',
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.1,
@@ -127,7 +148,7 @@ class _HomeShellState extends State<HomeShell> {
                     ),
                   ),
                   Semantics(
-                    label: 'Organization scope',
+                    label: 'Workspace',
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         key: const Key('dropdown-scope'),
@@ -220,15 +241,7 @@ class _HomeShellState extends State<HomeShell> {
                       _openFinance();
                       break;
                     case 'sign_out':
-                      if (widget.repo is AppRepository) {
-                        (widget.repo as AppRepository).logout();
-                      } else {
-                        if (widget.onLeaveDemo != null) {
-                          widget.onLeaveDemo!();
-                        } else {
-                          widget.repo.resetToInitial();
-                        }
-                      }
+                      _signOut();
                       break;
                     case 'len':
                       widget.repo.switchPersona(
@@ -407,40 +420,55 @@ class _HomeShellState extends State<HomeShell> {
                           setState(() => _currentIndex = 3),
                       onOpenFinance: _openFinance,
                     ),
-                    MembersScreen(repo: widget.repo),
+                    TasksScreen(repo: widget.repo, mineOnly: true),
                     TasksScreen(repo: widget.repo),
                     AnnouncementsScreen(repo: widget.repo),
+                    _MoreScreen(
+                      repo: widget.repo,
+                      onMembers: _openMembers,
+                      onFinance: _openFinance,
+                      onInvitation: widget.onInvitation,
+                      onSignOut: _signOut,
+                    ),
                   ],
                 ),
-          bottomNavigationBar: ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            child: NavigationBar(
-              height: largeText ? 112 : 80,
-              selectedIndex: _currentIndex,
-              onDestinationSelected: (index) =>
-                  setState(() => _currentIndex = index),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.dashboard_outlined),
-                  selectedIcon: Icon(Icons.dashboard),
-                  label: 'Overview',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.people_outline),
-                  selectedIcon: Icon(Icons.people),
-                  label: 'Members',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.check_box_outlined),
-                  selectedIcon: Icon(Icons.check_box),
-                  label: 'Tasks',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.campaign_outlined),
-                  selectedIcon: Icon(Icons.campaign),
-                  label: 'Announcements',
-                ),
-              ],
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: NavigationBar(
+                height: largeText ? 104 : 72,
+                selectedIndex: _currentIndex,
+                onDestinationSelected: (index) =>
+                    setState(() => _currentIndex = index),
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.dashboard_outlined),
+                    selectedIcon: Icon(Icons.dashboard),
+                    label: 'For you',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.task_alt_outlined),
+                    selectedIcon: Icon(Icons.task_alt),
+                    label: 'My tasks',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.check_box_outlined),
+                    selectedIcon: Icon(Icons.check_box),
+                    label: 'Projects',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.campaign_outlined),
+                    selectedIcon: Icon(Icons.campaign),
+                    label: 'News',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.more_horiz),
+                    selectedIcon: Icon(Icons.more_horiz),
+                    label: 'More',
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -458,4 +486,51 @@ class _HomeShellState extends State<HomeShell> {
     ),
     child: const Text('Retry'),
   );
+}
+
+/// Phone More destination: workspace pages that do not fit the five-item bar, plus account actions.
+class _MoreScreen extends StatelessWidget {
+  final SyntheticDataRepository repo;
+  final VoidCallback onMembers;
+  final VoidCallback onFinance;
+  final VoidCallback? onInvitation;
+  final VoidCallback onSignOut;
+
+  const _MoreScreen({
+    required this.repo,
+    required this.onMembers,
+    required this.onFinance,
+    required this.onInvitation,
+    required this.onSignOut,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final user = repo.currentUser;
+    Widget item(String key, String label, VoidCallback onTap, {IconData? icon, Color? color}) => ListTile(
+          key: Key(key),
+          minTileHeight: 56,
+          leading: icon == null ? null : Icon(icon, color: color ?? AppColors.ink),
+          title: Text(label, style: TextStyle(fontFamily: AppFonts.display, fontWeight: FontWeight.w700, fontSize: 18, color: color ?? AppColors.ink)),
+          onTap: onTap,
+        );
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
+      children: [
+        ListTile(
+          leading: CircleAvatar(
+            backgroundColor: user.avatarColor,
+            child: Text(user.displayName.isEmpty ? '?' : user.displayName[0].toUpperCase(), style: const TextStyle(color: Colors.white)),
+          ),
+          title: Text(user.displayName, style: const TextStyle(fontFamily: AppFonts.display, fontWeight: FontWeight.w800, fontSize: 20)),
+          subtitle: Text('${user.isGlobalOwner ? 'Owner' : 'Member'} in ${user.memberships.length} workspace${user.memberships.length == 1 ? '' : 's'}'),
+        ),
+        const Divider(),
+        item('more-members', 'Members', onMembers, icon: Icons.people_outline),
+        item('more-finance', 'Finance', onFinance, icon: Icons.account_balance_wallet_outlined),
+        if (onInvitation != null) item('more-invitation', 'Accept invitation', onInvitation!, icon: Icons.mail_outline),
+        item('more-sign-out', repo is AppRepository ? 'Sign out' : 'Leave demo', onSignOut, icon: Icons.logout, color: AppColors.danger),
+      ],
+    );
+  }
 }

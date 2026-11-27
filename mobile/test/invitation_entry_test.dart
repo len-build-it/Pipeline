@@ -100,7 +100,7 @@ void main() {
         ['/api/auth/invitation/accept', '/api/auth/login'],
       );
       expect(repo.currentScope, 'org-live');
-      expect(find.text('Overview'), findsWidgets);
+      expect(find.text('For you'), findsWidgets);
       expect(
         await repo.apiClient.storage.read(key: 'invitation_token'),
         isNull,
@@ -140,7 +140,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(acceptance!.headers['authorization'], 'Bearer access');
       expect(jsonDecode(acceptance!.body).containsKey('password'), isFalse);
-      expect(find.text('Overview'), findsWidgets);
+      expect(find.text('For you'), findsWidgets);
     },
   );
 

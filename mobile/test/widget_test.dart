@@ -4,22 +4,45 @@ import 'package:mobile/data/synthetic_data.dart';
 import 'package:mobile/main.dart';
 import 'package:mobile/models/models.dart';
 
+
+/// Members lives under More on Android, matching phone web (PROD-005 revision 5).
+/// A tall test screen so every grouped task row is built without scrolling.
+void useTallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 3000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> openMembers(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.more_horiz));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('more-members')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('Navigation across all four bottom destinations', (
+  testWidgets('Navigation across the five bottom destinations', (
     WidgetTester tester,
   ) async {
+    useTallScreen(tester);
     final repo = SyntheticDataRepository();
     await tester.pumpWidget(TeamManagerApp(initialRepo: repo));
     await tester.pumpAndSettle();
 
-    // 1. Overview destination
-    expect(find.text('Actionable Tasks'), findsOneWidget);
-    expect(find.text('Recent Announcements'), findsOneWidget);
-    expect(find.byKey(const Key('metric-members')), findsOneWidget);
+    // 1. For you: the owner owes one review and sees it with its key.
+    expect(find.byKey(const Key('for-you-headline')), findsOneWidget);
+    expect(find.text('One review is waiting on you.'), findsOneWidget);
+    expect(find.byKey(const Key('for-you-tsk-101')), findsOneWidget);
+    expect(find.text('AQ-42'), findsOneWidget);
 
-    // 2. Switch to Members destination
-    await tester.tap(find.byIcon(Icons.people_outline));
+    // 2. My tasks lists only the signed-in person's work.
+    await tester.tap(find.byIcon(Icons.task_alt_outlined));
     await tester.pumpAndSettle();
+    expect(find.text('No tasks match active criteria.'), findsOneWidget);
+
+    // 3. Members opens from More.
+    await openMembers(tester);
     expect(find.text('All roles'), findsOneWidget);
     for (
       var attempt = 0;
@@ -30,14 +53,19 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('Alex Rivera'), findsAtLeastNWidgets(1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
-    // 3. Switch to Tasks destination
+    // 4. Projects groups tasks under status bands with keys and the Blocked flag.
     await tester.tap(find.byIcon(Icons.check_box_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Design responsive navigation rail'), findsOneWidget);
-    expect(find.text('Overdue only'), findsOneWidget);
+    expect(find.text('Late only'), findsOneWidget);
+    expect(find.text('In review'), findsWidgets);
+    expect(find.text('WS-7'), findsOneWidget);
+    expect(find.text('Blocked'), findsOneWidget);
 
-    // 4. Switch to Announcements destination
+    // 5. News lists announcements.
     await tester.tap(find.byIcon(Icons.campaign_outlined));
     await tester.pumpAndSettle();
     expect(
@@ -49,24 +77,28 @@ void main() {
   testWidgets('Organization scope switching updates displayed records', (
     WidgetTester tester,
   ) async {
+    useTallScreen(tester);
     final repo = SyntheticDataRepository();
     await tester.pumpWidget(TeamManagerApp(initialRepo: repo));
     await tester.pumpAndSettle();
 
-    // Verify initial All Organizations scope
     expect(repo.currentScope, equals('all'));
-    expect(find.text('Deduplicated'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.check_box_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Design responsive navigation rail'), findsOneWidget);
+    expect(find.text('Setup automated linting and formatting pipeline'), findsOneWidget);
 
-    // Switch scope to AqOne
     repo.setScope('org-1');
     await tester.pumpAndSettle();
     expect(repo.currentScope, equals('org-1'));
-    expect(find.text('In organization'), findsOneWidget);
+    expect(find.text('Design responsive navigation rail'), findsOneWidget);
+    expect(find.text('Setup automated linting and formatting pipeline'), findsNothing);
 
-    // Switch scope to Dev Guild
     repo.setScope('org-2');
     await tester.pumpAndSettle();
     expect(repo.currentScope, equals('org-2'));
+    expect(find.text('Design responsive navigation rail'), findsNothing);
+    expect(find.text('Setup automated linting and formatting pipeline'), findsOneWidget);
   });
 
   testWidgets(
@@ -79,15 +111,18 @@ void main() {
       await tester.pumpWidget(TeamManagerApp(initialRepo: repo));
       await tester.pumpAndSettle();
 
-      // Overview should NOT show invite FAB or admin actions
-      // Switch to Members
-      await tester.tap(find.byIcon(Icons.people_outline));
-      await tester.pumpAndSettle();
+      // Sam owns two late tasks, and the home page says so in words.
+      expect(find.textContaining('late.'), findsOneWidget);
+      expect(find.text('7 days late'), findsOneWidget);
+
+      await openMembers(tester);
 
       // FAB for invite member should NOT exist for Member role
       expect(find.byKey(const Key('btn-fab-invite')), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
-      // Switch to Tasks
+      // Switch to Projects
       await tester.tap(find.byIcon(Icons.check_box_outlined));
       await tester.pumpAndSettle();
 
@@ -95,8 +130,7 @@ void main() {
       expect(find.byKey(const Key('btn-fab-task')), findsNothing);
 
       // Open Alex Rivera member detail
-      await tester.tap(find.byIcon(Icons.people_outline));
-      await tester.pumpAndSettle();
+      await openMembers(tester);
       await tester.tap(find.text('Alex Rivera').first);
       await tester.pumpAndSettle();
 
@@ -122,8 +156,7 @@ void main() {
       );
 
       // Attempt mutation: invite member
-      await tester.tap(find.byIcon(Icons.people_outline));
-      await tester.pumpAndSettle();
+      await openMembers(tester);
 
       await tester.tap(find.byKey(const Key('btn-fab-invite')));
       await tester.pumpAndSettle();
@@ -184,13 +217,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Actionable Tasks'), findsOneWidget);
+      expect(find.byKey(const Key('for-you-headline')), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
-      // Navigate to tasks
+      // Navigate to projects
       await tester.tap(find.byIcon(Icons.check_box_outlined));
       await tester.pumpAndSettle();
 
-      expect(find.byType(Card), findsWidgets);
+      expect(find.text('To do'), findsWidgets);
+      expect(tester.takeException(), isNull);
     },
   );
 

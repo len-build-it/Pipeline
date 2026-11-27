@@ -43,3 +43,19 @@ Deviations awaiting Len's confirmation:
 PROD-005 revision 5 names an Inbox destination, but no notification or inbox feature exists in the approved data model, so the web build shows Announcements as "News" in that bottom-bar slot and leaves Inbox out of the desktop sidebar and top bar.
 The task panel shows Comments and History as two stacked sections instead of tabs, which keeps both history lists reachable by keyboard without a tab switch.
 Subtasks are not shown because the data model has none.
+
+## Phase 6: Android
+
+Run on 2026-11-28 in `mobile/` with the installed Flutter SDK.
+
+| Command | Result |
+| --- | --- |
+| `flutter analyze` | No issues found. |
+| `flutter test` | 78 passed, 2 opt-in live tests skipped. |
+
+The Android app now uses the B2 palette and the bundled Gabarito and Golos Text fonts, a five-item bottom bar (For you, My tasks, Projects, News, More) that matches phone web, a For you list along a vertical date band, project tasks grouped under status bands with keys and the Blocked flag, a task screen with the four-station workflow, Members and Finance under More, and the demo-only conflict control hidden for real sessions.
+Widget tests changed where navigation moved (Members and Finance under More, five destinations) and where the home page replaced the old stat cards; each changed test asserts the new approved behavior, including keys, status bands, late work in words, and no layout errors at 200 percent text.
+The demo data now uses projects, keys, and dates relative to today.
+
+Emulator attempt: the `Medium_Phone` AVD was started once, but `adb` still reported `emulator-5554 offline` after more than five minutes, so no emulator screenshots or scenarios were captured for this phase; emulator and physical-device behavior remain unverified.
+Known limit carried from ISS-002: Android status writes still use the routes PLAN-006 is meant to fix, and the Blocked flag is shown on Android but cannot yet be changed there.
