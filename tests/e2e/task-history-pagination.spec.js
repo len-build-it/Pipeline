@@ -43,11 +43,11 @@ test.describe('Task comment and activity history pagination', () => {
     await page.locator('#signin-email').fill('alex@example.com');
     await page.locator('#signin-password').fill('password123456');
     await page.locator('#btn-submit-signin').click();
-    await expect(page.locator('h1')).toHaveText('Overview');
+    await expect(page.locator('h1[data-page="for-you"]')).toBeVisible();
 
     await page.locator('#mob-nav-tasks').click();
     await page.locator('#task-search').fill('History pagination load test');
-    const openTask = page.locator(`#tasks-list-container .mobile-record-list .btn-open-task-detail[data-task-id="${taskId}"]`).first();
+    const openTask = page.locator(`#tasks-list-container .btn-open-task-detail[data-task-id="${taskId}"]`).first();
     await openTask.click();
 
     const modal = page.locator('#task-detail-modal');
@@ -56,7 +56,7 @@ test.describe('Task comment and activity history pagination', () => {
     const moreComments = modal.locator('#btn-load-older-comments');
     const moreActivity = modal.locator('#btn-load-older-activity');
     await expect(modal.locator('#task-comments-heading')).toHaveText('Comments (105)');
-    await expect(commentList.locator('.responsive-record-card')).toHaveCount(50);
+    await expect(commentList.locator('.comment-bubble')).toHaveCount(50);
     await expect(commentList).toContainText('Synthetic comment 105');
     await expect(activityList.locator('[data-activity-id]')).toHaveCount(50);
     await moreComments.scrollIntoViewIfNeeded();
@@ -64,14 +64,14 @@ test.describe('Task comment and activity history pagination', () => {
     await page.screenshot({ path: resolve(rootDir, 'docs/evidence/screenshots/FEAT-007-task-history-375.png') });
 
     await moreComments.click();
-    await expect(commentList.locator('.responsive-record-card')).toHaveCount(100);
+    await expect(commentList.locator('.comment-bubble')).toHaveCount(100);
     await expect(commentList).toContainText('Synthetic comment 55');
     await moreActivity.click();
     await expect(activityList.locator('[data-activity-id]')).toHaveCount(100);
     await expect(activityList).toContainText('history page 55');
 
     await moreComments.click();
-    await expect(commentList.locator('.responsive-record-card')).toHaveCount(105);
+    await expect(commentList.locator('.comment-bubble')).toHaveCount(105);
     await expect(commentList).toContainText('Synthetic comment 1');
     await expect(moreComments).toBeHidden();
     await moreActivity.click();
@@ -79,7 +79,7 @@ test.describe('Task comment and activity history pagination', () => {
     await expect(activityList).toContainText('history page 1');
     await expect(moreActivity).toBeHidden();
 
-    const uniqueComments = await commentList.locator('.responsive-record-card').evaluateAll(elements => new Set(elements.map(element => element.id)).size);
+    const uniqueComments = await commentList.locator('.comment-bubble').evaluateAll(elements => new Set(elements.map(element => element.id)).size);
     const uniqueActivity = await activityList.locator('[data-activity-id]').evaluateAll(elements => new Set(elements.map(element => element.dataset.activityId)).size);
     expect(uniqueComments).toBe(105);
     expect(uniqueActivity).toBe(105);

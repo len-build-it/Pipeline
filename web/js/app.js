@@ -5,6 +5,8 @@
 
 import { createInitialState, FIXTURE_USERS } from './fixtures.js';
 import { escapeHtml, orgLabel } from './format.js';
+import { scopedProjects, projectColor, PROJECT_COLORS, inkOn, initials, workspaceTag, avatar } from './studio.js';
+import { renderMore } from './views/more.js';
 import { renderOverview } from './views/overview.js';
 import { renderMembers } from './views/members.js';
 import { renderTasks, openTaskDetailModal } from './views/tasks.js';
@@ -34,6 +36,8 @@ class App {
     const scopeChangeSequence = ++this.scopeChangeSequence;
     const renderedRoot = this.appRoot.firstElementChild;
     this.state.currentScope = orgId;
+    const project = (this.state.projects || []).find(p => p.id === this.state.currentProjectId);
+    if (project && orgId !== 'all' && project.orgId !== orgId) this.state.currentProjectId = null;
     if (this.state.isRealAuth && this.state.token) {
       try {
         const res = await fetch(`/api/overview?scope=${encodeURIComponent(orgId)}`, {
@@ -46,6 +50,8 @@ class App {
         if (res.ok) {
           const overviewData = await res.json();
           this.state.realOverviewMetrics = overviewData.metrics;
+          this.state.today = overviewData.today || null;
+          this.state.myTasks = overviewData.myTasks || [];
         }
 
         const orgIds = orgId === 'all' ? this.state.organizations.map(o => o.id) : [orgId];
@@ -72,6 +78,13 @@ class App {
       this.state.members = [...otherMembers, ...memData.members];
     }
 
+    const projectRes = await fetch(`/api/organizations/${org}/projects`, { headers });
+    if (projectRes.ok) {
+      const projectData = await projectRes.json();
+      const otherProjects = (this.state.projects || []).filter(p => p.orgId !== orgId);
+      this.state.projects = [...otherProjects, ...projectData.projects];
+    }
+
     const taskRes = await fetch(`/api/organizations/${org}/tasks?limit=100`, { headers });
     if (taskRes.ok) {
       const taskData = await taskRes.json();
@@ -79,6 +92,10 @@ class App {
       this.state.tasks = [...otherTasks, ...taskData.tasks.map(t => ({
         id: t.id,
         orgId: t.orgId,
+        projectId: t.projectId,
+        number: t.number,
+        key: t.key,
+        blocked: t.blocked === true,
         title: t.title,
         description: t.description,
         creator: t.creatorId,
@@ -138,6 +155,8 @@ class App {
     this.state.tasks = [];
     this.state.announcements = [];
     this.state.activities = [];
+    this.state.projects = [];
+    this.state.currentProjectId = null;
     this.currentView = 'overview';
     this.state.currentUser = {
       id: data.user.id,
@@ -194,136 +213,118 @@ class App {
 
     // Available scopes
     const availableScopes = isOwner
-      ? [{ id: 'all', name: 'All Organizations' }, ...this.state.organizations]
+      ? [{ id: 'all', name: 'All workspaces' }, ...this.state.organizations]
       : this.state.organizations.filter(o => currentUser.memberships.some(m => m.orgId === o.id));
 
+    const view = this.currentView;
+    const projectId = this.state.currentProjectId || null;
+    const navItem = (id, label, active, extra = '') => `
+      <li class="nav-item">
+        <button class="${active ? 'active' : ''}" id="${id}" ${active ? 'aria-current="page"' : ''}>${extra}<span class="nav-item-label">${label}</span></button>
+      </li>`;
+    const projectsHtml = scopedProjects(this.state).map(p => {
+      const active = view === 'tasks' && projectId === p.id;
+      const orgName = currentScope === 'all' ? `<span class="nav-project-org">${escapeHtml(orgLabel(this.state, p.orgId))}</span>` : '';
+      return navItem(`nav-btn-project-${escapeHtml(p.id)}`, `${escapeHtml(p.name)}${orgName}`, active,
+        `<span class="nav-project-dot" style="background:${projectColor(this.state, p.id)}" aria-hidden="true"></span>`);
+    }).join('');
+    const railButtons = availableScopes.map((s, index) => {
+      const active = s.id === currentScope;
+      const tag = s.id === 'all' ? 'ALL' : workspaceTag(s.name);
+      const color = s.id === 'all' ? '#5A5E86' : PROJECT_COLORS[index % PROJECT_COLORS.length];
+      return `<button type="button" class="rail-space${active ? ' is-active' : ''}" data-scope="${escapeHtml(s.id)}" aria-pressed="${active}" aria-label="${escapeHtml(s.name)}" title="${escapeHtml(s.name)}" style="background:${color};color:${inkOn(color)}">${tag}</button>`;
+    }).join('');
+    const scopeName = currentScope === 'all' ? 'All workspaces' : orgLabel(this.state, currentScope);
+    const scopeOptions = availableScopes.map(s => `<option value="${s.id}" ${currentScope === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+    const canCreateTask = isOwner || currentUser.memberships.some(m => (currentScope === 'all' || m.orgId === currentScope) && (m.role === 'Lead' || m.role === 'Owner'));
+    const mobileItem = (id, label, active, icon) => `
+      <li><button class="${active ? 'active' : ''}" id="${id}" ${active ? 'aria-current="page"' : ''}><span class="mobile-nav-mark" aria-hidden="true">${icon}</span><span>${label}</span></button></li>`;
+    const moreViews = ['members', 'finance', 'more'];
+
     this.appRoot.innerHTML = `
-      <!-- Skip to main content for accessibility -->
       <a href="#main-content" class="skip-link">Skip to main content</a>
 
-      <!-- Demo Mode Banner -->
       <aside class="demo-banner" role="region" aria-label="Demo mode status"${this.state.isRealAuth ? ' hidden' : ''}>
-        <div>
-          <span>DEMO MODE — Synthetic Data Only</span>
-        </div>
+        <span>Demo with sample data</span>
         <div class="demo-banner-actions">
-          <label for="demo-persona-select" style="font-size:0.75rem; color:#FFFFFF; font-weight:600;">Persona:</label>
+          <label for="demo-persona-select">Viewing as</label>
           <select id="demo-persona-select" class="demo-persona-select" aria-label="Switch active demo persona">
             <option value="len" ${currentUser.id === 'usr-owner' ? 'selected' : ''}>Len (Owner)</option>
             <option value="alex" ${currentUser.id === 'usr-alex' ? 'selected' : ''}>Alex Rivera (Lead)</option>
             <option value="sam" ${currentUser.id === 'usr-sam' ? 'selected' : ''}>Sam Taylor (Member)</option>
             <option value="jordan" ${currentUser.id === 'usr-jordan' ? 'selected' : ''}>Jordan Lee (Lead)</option>
           </select>
-          <button class="btn btn-secondary btn-sm" id="btn-reset-demo-data" style="font-size:0.75rem; padding:2px 8px;">Reset data</button>
+          <button class="btn btn-secondary btn-sm" id="btn-reset-demo-data">Reset data</button>
         </div>
       </aside>
 
-      <!-- Mobile Top Bar -->
       <header class="mobile-top-bar">
-        <div>
-          <div class="brand-wordmark" style="margin-bottom:0; font-size:1.1rem;"><span class="brand-mark" aria-hidden="true"></span>Team Manager</div>
-          <span class="mobile-current-view">${this.currentView.charAt(0).toUpperCase() + this.currentView.slice(1)}</span>
-        </div>
-        <select id="mobile-scope-select" class="scope-select" style="width:auto; padding:4px 8px;" aria-label="Select organization scope">
-          ${availableScopes.map(s => `
-            <option value="${s.id}" ${currentScope === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>
-          `).join('')}
-        </select>
-        <button class="btn btn-secondary btn-sm mobile-menu-button" id="mobile-menu-button" type="button" aria-controls="primary-nav" aria-expanded="false">Menu</button>
+        <span class="brand-wordmark"><span class="brand-mark" aria-hidden="true"></span>Pipeline</span>
+        <select id="mobile-scope-select" class="scope-select" aria-label="Select workspace">${scopeOptions}</select>
       </header>
 
       <div class="app-container">
-        <!-- Persistent Desktop Left Navigation Rail -->
+        <nav class="workspace-rail" aria-label="Workspaces">
+          ${railButtons}
+          <button type="button" class="rail-account" id="btn-rail-account" aria-label="Profile for ${escapeHtml(currentUser.displayName)}" style="background:${escapeHtml(currentUser.avatarColor || '#FFB547')}">${initials(currentUser.displayName)}</button>
+        </nav>
         <nav class="nav-rail" id="primary-nav" aria-label="Primary Navigation">
           <div class="nav-header">
-            <div class="brand-wordmark"><span class="brand-mark" aria-hidden="true"></span>Team Manager</div>
+            <div class="brand-wordmark"><span class="brand-mark" aria-hidden="true"></span>Pipeline</div>
             <div class="scope-container">
-              <label for="desktop-scope-select" class="scope-label">Organization Scope</label>
-              <select id="desktop-scope-select" class="scope-select" aria-label="Organization scope selection">
-                ${availableScopes.map(s => `
-                  <option value="${s.id}" ${currentScope === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>
-                `).join('')}
-              </select>
+              <label for="desktop-scope-select" class="scope-label">Workspace</label>
+              <select id="desktop-scope-select" class="scope-select">${scopeOptions}</select>
             </div>
           </div>
-
           <ul class="nav-destinations">
-            <li class="nav-item">
-              <button class="${this.currentView === 'overview' ? 'active' : ''}" id="nav-btn-overview" ${this.currentView === 'overview' ? 'aria-current="page"' : ''}>
-                Overview
-              </button>
-            </li>
-            <li class="nav-item">
-              <button class="${this.currentView === 'members' ? 'active' : ''}" id="nav-btn-members" ${this.currentView === 'members' ? 'aria-current="page"' : ''}>
-                Members
-              </button>
-            </li>
-            <li class="nav-item">
-              <button class="${this.currentView === 'tasks' ? 'active' : ''}" id="nav-btn-tasks" ${this.currentView === 'tasks' ? 'aria-current="page"' : ''}>
-                Tasks
-              </button>
-            </li>
-            <li class="nav-item">
-              <button class="${this.currentView === 'announcements' ? 'active' : ''}" id="nav-btn-announcements" ${this.currentView === 'announcements' ? 'aria-current="page"' : ''}>
-                Announcements
-              </button>
-            </li>
-            <li class="nav-item">
-              <button class="${this.currentView === 'finance' ? 'active' : ''}" id="nav-btn-finance" ${this.currentView === 'finance' ? 'aria-current="page"' : ''}>
-                Finance
-              </button>
-            </li>
+            ${navItem('nav-btn-overview', 'For you', view === 'overview')}
+            ${navItem('nav-btn-mytasks', 'My tasks', view === 'mytasks')}
           </ul>
-
+          <div class="nav-section-label">Projects</div>
+          <ul class="nav-destinations">
+            ${navItem('nav-btn-tasks', 'All tasks', view === 'tasks' && !projectId)}
+            ${projectsHtml}
+          </ul>
+          <div class="nav-section-label">Workspace</div>
+          <ul class="nav-destinations">
+            ${navItem('nav-btn-members', 'Members', view === 'members')}
+            ${navItem('nav-btn-announcements', 'Announcements', view === 'announcements')}
+            ${navItem('nav-btn-finance', 'Finance', view === 'finance')}
+          </ul>
           <div class="nav-footer">
             <div class="user-profile-badge">
-              <div class="avatar-badge" style="background-color: ${currentUser.avatarColor || '#0F766E'};">
-                ${escapeHtml(currentUser.displayName.slice(0, 2).toUpperCase())}
-              </div>
+              ${avatar(currentUser.displayName, currentUser.avatarColor, 32)}
               <div class="user-info">
                 <span class="user-name">${escapeHtml(currentUser.displayName)}</span>
-                <span class="user-role-tag">${isOwner ? 'Global Owner' : 'Member'}</span>
+                <span class="user-role-tag">${isOwner ? 'Owner' : 'Member'}</span>
               </div>
             </div>
-            <button class="btn btn-secondary btn-sm" id="btn-open-profile" style="padding:2px 8px;" title="Edit profile">Profile</button>
-            <button class="btn btn-secondary btn-sm" id="btn-sign-out" style="padding:2px 8px;" title="Sign out">Exit</button>
+            <div class="nav-footer-actions">
+              <button class="btn btn-secondary btn-sm" id="btn-open-profile">Profile</button>
+              <button class="btn btn-secondary btn-sm" id="btn-sign-out">Sign out</button>
+            </div>
           </div>
         </nav>
 
-        <!-- Main Content Area -->
         <main id="main-content" class="main-wrapper" tabindex="-1">
+          <header class="studio-top-bar">
+            <form class="top-search" role="search" id="top-search-form">
+              <label class="visually-hidden" for="top-search-input">Search tasks in ${escapeHtml(scopeName)}</label>
+              <input type="search" id="top-search-input" class="top-search-input" placeholder="Search tasks" autocomplete="off">
+            </form>
+            ${canCreateTask && !['tasks', 'mytasks'].includes(view) ? '<button type="button" class="btn btn-primary" id="btn-topbar-new-task">New task</button>' : ''}
+          </header>
           <div id="view-container"></div>
         </main>
       </div>
 
-      <!-- Mobile Bottom Navigation -->
       <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
         <ul class="mobile-bottom-nav-list">
-          <li>
-            <button class="${this.currentView === 'overview' ? 'active' : ''}" id="mob-nav-overview" ${this.currentView === 'overview' ? 'aria-current="page"' : ''}>
-              Overview
-            </button>
-          </li>
-          <li>
-            <button class="${this.currentView === 'members' ? 'active' : ''}" id="mob-nav-members" ${this.currentView === 'members' ? 'aria-current="page"' : ''}>
-              Members
-            </button>
-          </li>
-          <li>
-            <button class="${this.currentView === 'tasks' ? 'active' : ''}" id="mob-nav-tasks" ${this.currentView === 'tasks' ? 'aria-current="page"' : ''}>
-              Tasks
-            </button>
-          </li>
-          <li>
-            <button class="${this.currentView === 'announcements' ? 'active' : ''}" id="mob-nav-announcements" ${this.currentView === 'announcements' ? 'aria-current="page"' : ''}>
-              Announce&shy;ments
-            </button>
-          </li>
-          <li>
-            <button class="${this.currentView === 'finance' ? 'active' : ''}" id="mob-nav-finance" ${this.currentView === 'finance' ? 'aria-current="page"' : ''}>
-              Finance
-            </button>
-          </li>
+          ${mobileItem('mob-nav-overview', 'For you', view === 'overview', '&#9678;')}
+          ${mobileItem('mob-nav-mytasks', 'My tasks', view === 'mytasks', '&#10003;')}
+          ${mobileItem('mob-nav-tasks', 'Projects', view === 'tasks', '&#9776;')}
+          ${mobileItem('mob-nav-announcements', 'News', view === 'announcements', '&#9873;')}
+          ${mobileItem('mob-nav-more', 'More', moreViews.includes(view), '&#8943;')}
         </ul>
       </nav>
     `;
@@ -345,56 +346,58 @@ class App {
       case 'tasks':
         renderTasks(viewContainer, this.state, actions);
         break;
+      case 'mytasks':
+        renderTasks(viewContainer, this.state, actions, { mine: true });
+        break;
       case 'announcements':
         renderAnnouncements(viewContainer, this.state, actions);
         break;
       case 'finance':
         renderFinance(viewContainer, this.state, actions);
         break;
+      case 'more':
+        renderMore(viewContainer, this.state, actions);
+        break;
       default:
         renderOverview(viewContainer, this.state, actions);
     }
   }
 
+  /** Opens a project's task views, or every task in the workspace when projectId is null. */
+  openProject(projectId) {
+    this.state.currentProjectId = projectId;
+    this.navigateTo('tasks');
+  }
+
   bindShellEvents() {
-    const mobileMenuButton = document.getElementById('mobile-menu-button');
-    const primaryNav = document.getElementById('primary-nav');
-    const closeMobileMenu = (returnFocus = false) => {
-      if (!primaryNav?.classList.contains('is-open')) return;
-      primaryNav.classList.remove('is-open');
-      mobileMenuButton?.setAttribute('aria-expanded', 'false');
-      if (returnFocus) mobileMenuButton?.focus();
-    };
+    const bind = (id, handler) => document.getElementById(id)?.addEventListener('click', handler);
 
-    mobileMenuButton?.addEventListener('click', () => {
-      const isOpen = primaryNav?.classList.toggle('is-open') ?? false;
-      mobileMenuButton.setAttribute('aria-expanded', String(isOpen));
-      if (isOpen) primaryNav?.querySelector('[aria-current="page"]')?.focus();
+    bind('nav-btn-overview', () => this.navigateTo('overview'));
+    bind('nav-btn-mytasks', () => this.navigateTo('mytasks'));
+    bind('nav-btn-tasks', () => this.openProject(null));
+    bind('nav-btn-members', () => this.navigateTo('members'));
+    bind('nav-btn-announcements', () => this.navigateTo('announcements'));
+    bind('nav-btn-finance', () => this.navigateTo('finance'));
+    document.querySelectorAll('[id^="nav-btn-project-"]').forEach(button => {
+      button.addEventListener('click', () => this.openProject(button.id.slice('nav-btn-project-'.length)));
     });
 
-    mobileMenuButton?.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeMobileMenu(true);
-    });
-    primaryNav?.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeMobileMenu(true);
-    });
-    document.querySelector('.app-container')?.addEventListener('click', (event) => {
-      if (!primaryNav?.classList.contains('is-open')) return;
-      if (!primaryNav.contains(event.target)) closeMobileMenu();
-    });
+    bind('mob-nav-overview', () => this.navigateTo('overview'));
+    bind('mob-nav-mytasks', () => this.navigateTo('mytasks'));
+    bind('mob-nav-tasks', () => this.openProject(this.state.currentProjectId || null));
+    bind('mob-nav-announcements', () => this.navigateTo('announcements'));
+    bind('mob-nav-more', () => this.navigateTo('more'));
 
-    // Navigation items
-    document.getElementById('nav-btn-overview')?.addEventListener('click', () => this.navigateTo('overview'));
-    document.getElementById('nav-btn-members')?.addEventListener('click', () => this.navigateTo('members'));
-    document.getElementById('nav-btn-tasks')?.addEventListener('click', () => this.navigateTo('tasks'));
-    document.getElementById('nav-btn-announcements')?.addEventListener('click', () => this.navigateTo('announcements'));
-    document.getElementById('nav-btn-finance')?.addEventListener('click', () => this.navigateTo('finance'));
-
-    document.getElementById('mob-nav-overview')?.addEventListener('click', () => this.navigateTo('overview'));
-    document.getElementById('mob-nav-members')?.addEventListener('click', () => this.navigateTo('members'));
-    document.getElementById('mob-nav-tasks')?.addEventListener('click', () => this.navigateTo('tasks'));
-    document.getElementById('mob-nav-announcements')?.addEventListener('click', () => this.navigateTo('announcements'));
-    document.getElementById('mob-nav-finance')?.addEventListener('click', () => this.navigateTo('finance'));
+    document.querySelectorAll('.rail-space').forEach(button => {
+      button.addEventListener('click', () => this.setScope(button.dataset.scope));
+    });
+    bind('btn-rail-account', () => this.openProfileModal());
+    bind('btn-topbar-new-task', () => this.openTaskCreateModal());
+    document.getElementById('top-search-form')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.state.pendingTaskSearch = document.getElementById('top-search-input')?.value.trim() || '';
+      this.openProject(null);
+    });
 
     // Scope selection
     document.getElementById('desktop-scope-select')?.addEventListener('change', (e) => this.setScope(e.target.value));
@@ -423,6 +426,7 @@ class App {
   getActions() {
     return {
       navigateTo: (view) => this.navigateTo(view),
+      openProject: (projectId) => this.openProject(projectId),
       refresh: () => this.render(),
       renderSignInView: () => {
         this.currentView = 'signin';
@@ -636,14 +640,19 @@ class App {
           return m && m.role === 'Lead';
         });
 
-    const defaultOrgId = currentScope !== 'all' ? currentScope : availableOrgs[0].id;
+    const currentProject = (this.state.projects || []).find(p => p.id === this.state.currentProjectId);
+    const defaultOrgId = currentProject && availableOrgs.some(o => o.id === currentProject.orgId)
+      ? currentProject.orgId
+      : (currentScope !== 'all' ? currentScope : availableOrgs[0].id);
     const orgMembers = this.state.members.filter(m => m.orgId === defaultOrgId && m.status === 'active');
+    const projectOptions = (orgId) => scopedProjects(this.state, orgId)
+      .map(p => `<option value="${escapeHtml(p.id)}" ${p.id === this.state.currentProjectId ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.key)})</option>`).join('');
 
     const modalHtml = `
       <div class="modal-backdrop" id="task-create-modal" role="dialog" aria-modal="true" aria-labelledby="task-create-modal-title">
         <div class="modal-dialog">
           <header class="modal-header">
-            <h2 id="task-create-modal-title" class="modal-title">Create New Task</h2>
+            <h2 id="task-create-modal-title" class="modal-title">New task</h2>
             <button class="modal-close-btn" id="btn-close-task-create-modal" aria-label="Close dialog">&times;</button>
           </header>
 
@@ -662,7 +671,7 @@ class App {
 
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--spacing-3);">
                 <div class="form-group">
-                  <label for="task-create-org" class="form-label">Organization *</label>
+                  <label for="task-create-org" class="form-label">Workspace *</label>
                   <select id="task-create-org" class="form-select">
                     ${availableOrgs.map(o => `<option value="${escapeHtml(o.id)}" ${o.id === defaultOrgId ? 'selected' : ''}>${escapeHtml(o.name)}</option>`).join('')}
                   </select>
@@ -676,6 +685,11 @@ class App {
                     <option value="High">High</option>
                   </select>
                 </div>
+              </div>
+
+              <div class="form-group">
+                <label for="task-create-project" class="form-label">Project</label>
+                <select id="task-create-project" class="form-select">${projectOptions(defaultOrgId)}</select>
               </div>
 
               <div class="form-group">
@@ -731,6 +745,14 @@ class App {
       if (this.lastFocusedElement) this.lastFocusedElement.focus();
     };
 
+    modal.querySelector('#task-create-org').addEventListener('change', (event) => {
+      const orgId = event.target.value;
+      modal.querySelector('#task-create-project').innerHTML = projectOptions(orgId);
+      modal.querySelector('#task-create-assignee').innerHTML = '<option value="">Unassigned</option>' + this.state.members
+        .filter(m => m.orgId === orgId && m.status === 'active')
+        .map(m => `<option value="${escapeHtml(m.userId)}">${escapeHtml(m.displayName)}</option>`).join('');
+    });
+
     modal.querySelector('#btn-close-task-create-modal').addEventListener('click', closeModal);
     modal.querySelector('#btn-cancel-task-create').addEventListener('click', closeModal);
 
@@ -743,6 +765,7 @@ class App {
       const assigneeId = modal.querySelector('#task-create-assignee').value;
       const dueDate = modal.querySelector('#task-create-duedate').value;
       const labels = modal.querySelector('#task-create-labels').value.split(',').map(l => l.trim()).filter(Boolean);
+      const projectId = modal.querySelector('#task-create-project').value || null;
 
       if (!title || title.length > 160) {
         const errorSummary = modal.querySelector('#task-create-error-summary');
@@ -767,6 +790,7 @@ class App {
             title,
             description: desc,
             priority,
+            projectId,
             assigneeId: assigneeId || null,
             dueDate: dueDate || null,
             labels,
@@ -781,6 +805,10 @@ class App {
           this.state.tasks.unshift({
             id: created.id,
             orgId: created.orgId,
+            projectId: created.projectId,
+            number: created.number,
+            key: created.key,
+            blocked: created.blocked === true,
             title: created.title,
             description: created.description,
             creator: created.creatorId,
@@ -798,7 +826,7 @@ class App {
           });
           isDirty = false;
           modal.remove();
-          alert('Task created successfully in Backlog.');
+          alert(`Task created successfully as ${created.key} in To do.`);
           this.render();
         }).catch(err => {
           alert(`Network error: ${err.message}`);
@@ -806,16 +834,21 @@ class App {
         return;
       }
 
+      const projectTasks = this.state.tasks.filter(t => t.projectId === projectId);
       const newTask = {
         id: 'tsk-' + Date.now(),
         orgId,
+        projectId,
+        number: projectTasks.reduce((max, t) => Math.max(max, t.number || 0), 0) + 1,
+        blocked: false,
+        version: 1,
         title,
         description: desc,
         creator: currentUser.id,
         creatorName: currentUser.displayName,
         assignee: assigneeId || null,
         assigneeName: assigneeObj ? assigneeObj.displayName : 'Unassigned',
-        status: 'Backlog',
+        status: 'To do',
         priority,
         dueDate: dueDate || null,
         labels,
@@ -827,7 +860,8 @@ class App {
       this.state.tasks.unshift(newTask);
       isDirty = false;
       modal.remove();
-      alert('Task created successfully in Backlog.');
+      const project = (this.state.projects || []).find(p => p.id === projectId);
+      alert(`Task created successfully${project ? ` as ${project.key}-${newTask.number}` : ''} in To do.`);
       this.render();
     });
   }

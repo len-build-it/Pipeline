@@ -216,16 +216,29 @@ class TaskComment {
   };
 }
 
+/// Workflow statuses from FEAT-008: To do, In progress, In review, Done; Blocked is a flag.
+const taskStatuses = ['To do', 'In progress', 'In review', 'Done'];
+
+/// Maps a stored status, including the retired Backlog and Blocked, onto the workflow.
+String workflowStatus(String status) {
+  if (status == 'Backlog') return 'To do';
+  if (status == 'Blocked') return 'In progress';
+  return taskStatuses.contains(status) ? status : 'To do';
+}
+
 class TaskItem {
   final String id;
   final String orgId;
+  final String? projectId;
+  final String? key;
+  bool blocked;
   String title;
   String description;
   final String creator;
   final String creatorName;
   String? assignee;
   String assigneeName;
-  String status; // 'Backlog', 'In progress', 'Blocked', 'Done'
+  String status; // 'To do', 'In progress', 'In review', 'Done'
   String priority; // 'Low', 'Medium', 'High'
   String? dueDate; // 'YYYY-MM-DD'
   List<String> labels;
@@ -237,6 +250,9 @@ class TaskItem {
   TaskItem({
     required this.id,
     required this.orgId,
+    this.projectId,
+    this.key,
+    this.blocked = false,
     required this.title,
     required this.description,
     required this.creator,
@@ -253,8 +269,15 @@ class TaskItem {
     required this.comments,
   });
 
+  /// The human key, such as DG-42, or the short id when the server sent none.
+  String get displayKey => key ?? id.toUpperCase();
+
   factory TaskItem.fromJson(Map<String, dynamic> json) {
+    final rawStatus = json['status'] as String? ?? 'To do';
     return TaskItem(
+      projectId: json['projectId'] as String?,
+      key: json['key'] as String?,
+      blocked: json['blocked'] as bool? ?? rawStatus == 'Blocked',
       id: json['id'] as String? ?? '',
       orgId: json['orgId'] as String? ?? json['organizationId'] as String? ?? json['organization_id'] as String? ?? '',
       title: json['title'] as String? ?? '',
@@ -263,7 +286,7 @@ class TaskItem {
       creatorName: json['creatorName'] as String? ?? json['creator_name'] as String? ?? 'Unknown',
       assignee: json['assignee'] as String? ?? json['assignee_id'] as String? ?? json['assigneeId'] as String?,
       assigneeName: json['assigneeName'] as String? ?? json['assignee_name'] as String? ?? 'Unassigned',
-      status: json['status'] as String? ?? 'Backlog',
+      status: workflowStatus(rawStatus),
       priority: json['priority'] as String? ?? 'Medium',
       dueDate: json['dueDate'] as String? ?? json['due_date'] as String?,
       labels: (json['labels'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
@@ -280,6 +303,9 @@ class TaskItem {
   Map<String, dynamic> toJson() => {
     'id': id,
     'orgId': orgId,
+    'projectId': projectId,
+    'key': key,
+    'blocked': blocked,
     'title': title,
     'description': description,
     'creator': creator,

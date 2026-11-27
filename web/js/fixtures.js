@@ -1,3 +1,6 @@
+import { manilaToday } from './format.js';
+import { addDays } from './studio.js';
+
 /**
  * Synthetic mock data fixtures for the Team Manager demo
  * Conforms strictly to PROD-003 DATA_MODEL.md
@@ -68,6 +71,23 @@ export const FIXTURE_USERS = {
     ]
   }
 };
+
+/** A date-only value relative to today's Manila date, so the demo never goes stale. */
+function day(offset) {
+  return addDays(manilaToday(), offset);
+}
+
+/** A Manila timestamp on a day relative to today. */
+function stamp(offset, hour) {
+  return `${day(offset)}T${String(hour).padStart(2, '0')}:00:00+08:00`;
+}
+
+function task(id, orgId, projectId, number, title, description, creator, creatorName, assignee, assigneeName, status, blocked, priority, dueDate, labels, comments = []) {
+  return {
+    id, orgId, projectId, number, title, description, creator, creatorName, assignee, assigneeName,
+    status, blocked, priority, dueDate, labels, comments, archived: false, version: 1, updatedAt: stamp(-1, 12)
+  };
+}
 
 export function createInitialState() {
   return {
@@ -212,153 +232,56 @@ export function createInitialState() {
         expiresAt: '2026-09-20T23:59:59+08:00'
       }
     ],
+    projects: [
+      { id: 'prj-org-1', orgId: 'org-1', name: 'General', key: 'GEN' },
+      { id: 'prj-aq-core', orgId: 'org-1', name: 'AqOne Core', key: 'AQ' },
+      { id: 'prj-org-2', orgId: 'org-2', name: 'General', key: 'GEN' },
+      { id: 'prj-dg-platform', orgId: 'org-2', name: 'Guild Platform', key: 'DG' },
+      { id: 'prj-dg-workshops', orgId: 'org-2', name: 'Workshops', key: 'WS' },
+      { id: 'prj-org-3', orgId: 'org-3', name: 'General', key: 'GEN' },
+      { id: 'prj-hr-robot', orgId: 'org-3', name: 'Robot Build', key: 'HR' }
+    ],
     tasks: [
-      {
-        id: 'tsk-101',
-        orgId: 'org-1',
-        title: 'Design responsive navigation rail',
-        description: 'Implement responsive drawer behavior for screens under 768px with full keyboard access.',
-        creator: 'usr-owner',
-        creatorName: 'Len',
-        assignee: 'usr-alex',
-        assigneeName: 'Alex Rivera',
-        status: 'In progress',
-        priority: 'High',
-        dueDate: '2026-09-25',
-        labels: ['frontend', 'ui', 'accessibility'],
-        archived: false,
-        updatedAt: '2026-09-16T12:00:00+08:00',
-        comments: [
-          {
-            id: 'cmt-1',
-            authorId: 'usr-owner',
-            authorName: 'Len',
-            body: 'Make sure 48px touch targets are preserved on mobile.',
-            createdAt: '2026-09-16T13:00:00+08:00'
-          }
-        ]
-      },
-      {
-        id: 'tsk-102',
-        orgId: 'org-1',
-        title: 'Audit color contrast ratios for light mode',
-        description: 'Verify WCAG 2.2 AA contrast compliance across buttons, links, and badges.',
-        creator: 'usr-alex',
-        creatorName: 'Alex Rivera',
-        assignee: 'usr-alex',
-        assigneeName: 'Alex Rivera',
-        status: 'Done',
-        priority: 'Medium',
-        dueDate: '2026-09-15', // Overdue relative to 2026-09-16, but status is Done so not in overdue count
-        labels: ['a11y', 'design'],
-        archived: false,
-        updatedAt: '2026-09-15T18:00:00+08:00',
-        comments: []
-      },
-      {
-        id: 'tsk-103',
-        orgId: 'org-1',
-        title: 'Review database indexes for membership queries',
-        description: 'Ensure composite unique index on user_id and organization_id is properly utilized.',
-        creator: 'usr-owner',
-        creatorName: 'Len',
-        assignee: 'usr-sam',
-        assigneeName: 'Sam Taylor',
-        status: 'Backlog',
-        priority: 'Low',
-        dueDate: '2026-09-12', // Past date and open -> OVERDUE
-        labels: ['database', 'performance'],
-        archived: false,
-        updatedAt: '2026-09-14T09:00:00+08:00',
-        comments: []
-      },
-      {
-        id: 'tsk-201',
-        orgId: 'org-2',
-        title: 'Setup automated linting and formatting pipeline',
-        description: 'Standardize linter rules and commit verification scripts for guild projects.',
-        creator: 'usr-jordan',
-        creatorName: 'Jordan Lee',
-        assignee: 'usr-sam',
-        assigneeName: 'Sam Taylor',
-        status: 'In progress',
-        priority: 'High',
-        dueDate: '2026-09-14', // Past date and open -> OVERDUE
-        labels: ['tooling', 'devops'],
-        archived: false,
-        updatedAt: '2026-09-14T15:00:00+08:00',
-        comments: []
-      },
-      {
-        id: 'tsk-202',
-        orgId: 'org-2',
-        title: 'Prepare workshop on Flutter widget architecture',
-        description: 'Draft slides and code examples on widget tree optimization and state isolation.',
-        creator: 'usr-jordan',
-        creatorName: 'Jordan Lee',
-        assignee: 'usr-alex',
-        assigneeName: 'Alex Rivera',
-        status: 'Blocked',
-        priority: 'Medium',
-        dueDate: '2026-09-30',
-        labels: ['workshop', 'mobile'],
-        archived: false,
-        updatedAt: '2026-09-16T10:00:00+08:00',
-        comments: [
-          {
-            id: 'cmt-2',
-            authorId: 'usr-alex',
-            authorName: 'Alex Rivera',
-            body: 'Waiting for sample repository review before finalizing slide examples.',
-            createdAt: '2026-09-16T11:00:00+08:00'
-          }
-        ]
-      },
-      {
-        id: 'tsk-301',
-        orgId: 'org-3',
-        title: 'Calibrate drive motors for regional qualifier',
-        description: 'Tune motor controller limits and record calibration values per chassis.',
-        creator: 'usr-owner',
-        creatorName: 'Len',
-        assignee: 'usr-sam',
-        assigneeName: 'Sam Taylor',
-        status: 'Backlog',
-        priority: 'Medium',
-        dueDate: null,
-        labels: ['hardware'],
-        archived: false,
-        updatedAt: '2026-09-22T09:00:00+08:00',
-        comments: []
-      }
+      task('tsk-101', 'org-1', 'prj-aq-core', 42, 'Design responsive navigation rail', 'Replace the phone drawer and the floating bottom bar with one fixed bottom bar of five items. Keep 48px touch targets and full keyboard access.', 'usr-owner', 'Len', 'usr-alex', 'Alex Rivera', 'In review', false, 'High', day(0), ['frontend', 'ui', 'accessibility'], [
+        { id: 'cmt-1', authorId: 'usr-owner', authorName: 'Len', body: 'Make sure 48px touch targets are preserved on mobile.', createdAt: stamp(-2, 13) }
+      ]),
+      task('tsk-102', 'org-1', 'prj-aq-core', 39, 'Audit color contrast ratios for light mode', 'Verify WCAG 2.2 AA contrast compliance across buttons, links, and badges.', 'usr-alex', 'Alex Rivera', 'usr-alex', 'Alex Rivera', 'Done', false, 'Medium', day(-12), ['a11y', 'design']),
+      task('tsk-103', 'org-1', 'prj-aq-core', 31, 'Review database indexes for membership queries', 'Ensure the composite unique index on user_id and organization_id is used.', 'usr-owner', 'Len', 'usr-sam', 'Sam Taylor', 'To do', false, 'Low', day(-7), ['database', 'performance']),
+      task('tsk-201', 'org-2', 'prj-dg-platform', 18, 'Set up automated linting and formatting', 'Standardize linter rules and commit verification scripts for guild projects.', 'usr-jordan', 'Jordan Lee', 'usr-sam', 'Sam Taylor', 'In progress', false, 'High', day(-3), ['tooling', 'devops']),
+      task('tsk-203', 'org-2', 'prj-dg-platform', 45, 'Write onboarding guide for new members', 'Explain projects, task keys, and the review step for new guild members.', 'usr-jordan', 'Jordan Lee', 'usr-owner', 'Len', 'To do', false, 'Medium', day(2), ['docs']),
+      task('tsk-204', 'org-2', 'prj-dg-platform', 44, 'Migrate CI runners to the new host', 'Move the build runners once linting is in place.', 'usr-jordan', 'Jordan Lee', 'usr-jordan', 'Jordan Lee', 'In progress', true, 'Medium', day(4), ['devops']),
+      task('tsk-202', 'org-2', 'prj-dg-workshops', 7, 'Prepare workshop on Flutter widget architecture', 'Draft slides and code examples on widget tree optimization and state isolation.', 'usr-jordan', 'Jordan Lee', 'usr-alex', 'Alex Rivera', 'In progress', true, 'Medium', day(1), ['workshop', 'mobile'], [
+        { id: 'cmt-2', authorId: 'usr-alex', authorName: 'Alex Rivera', body: 'Waiting for sample repository review before finalizing slide examples.', createdAt: stamp(-1, 11) }
+      ]),
+      task('tsk-301', 'org-3', 'prj-hr-robot', 12, 'Calibrate drive motors for regional qualifier', 'Tune motor controller limits and record calibration values per chassis.', 'usr-owner', 'Len', 'usr-sam', 'Sam Taylor', 'To do', false, 'Medium', null, ['hardware'])
     ],
     announcements: [
       {
         id: 'ann-1',
-        title: 'Welcome to the AqOne & Dev Guild unified management portal',
-        body: 'We have launched the new consolidated management hub. Leads and members can view projects, track tasks, and stay aligned across organizations.',
+        title: 'Welcome to Pipeline',
+        body: 'Your home page shows the work assigned to you. Each project has List, Board and Timeline views.',
         authorId: 'usr-owner',
         authorName: 'Len',
         targetOrgs: ['org-1', 'org-2'],
         status: 'published',
-        publishedAt: '2026-09-15T09:00:00+08:00',
+        publishedAt: stamp(-12, 9),
         archived: false
       },
       {
         id: 'ann-2',
-        title: 'AqOne Q3 Sprint Kickoff',
-        body: 'AqOne sprint goals have been updated. Please inspect your assigned tasks and update status accordingly.',
+        title: 'AqOne Q4 sprint kickoff',
+        body: 'Sprint goals are set. Check your assigned tasks and move anything you will not reach back to To do.',
         authorId: 'usr-alex',
         authorName: 'Alex Rivera',
         targetOrgs: ['org-1'],
         status: 'published',
-        publishedAt: '2026-09-16T08:30:00+08:00',
+        publishedAt: stamp(-1, 8),
         archived: false
       },
       {
         id: 'ann-3',
-        title: 'Dev Guild tooling roadmap (Draft)',
-        body: 'Draft proposal for upcoming tooling upgrades and code sharing initiatives across guild repositories.',
+        title: 'Dev Guild tooling roadmap',
+        body: 'Next sprint CI moves to the new runners and lint checks run on every pull request.',
         authorId: 'usr-jordan',
         authorName: 'Jordan Lee',
         targetOrgs: ['org-2'],

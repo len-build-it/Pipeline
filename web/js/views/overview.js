@@ -1,243 +1,216 @@
 /**
- * Overview dashboard view module
- * Requirements: FEAT-001/REQ-004, REQ-008; PROD-005/UI-REQ-001, UI-REQ-002, UI-REQ-003, UI-REQ-004
+ * For you: the caller's own work pinned to the due-date band.
+ * Requirements: FEAT-008/REQ-008; PROD-005 revision 5 For you; UI-REQ-001 through UI-REQ-004, UI-REQ-009, UI-REQ-015.
  */
 
-import { escapeHtml, orgLabel, orgLabels } from '../format.js';
+import { escapeHtml, orgLabel } from '../format.js';
+import {
+  workflowStatus, isBlocked, todayIso, addDays, daysBetween, dueLabel, isLate, monthDay,
+  projectColor, projectFor, taskKey, inkOn, dateBand, keyTag, blockedTag,
+} from '../studio.js';
+import { openTaskDetailModal } from './tasks.js';
+
+const WINDOW_BEFORE = 8;
+const WINDOW_DAYS = 24;
+const CELL = 44;
+const BAND_TOP = 286;
+const BAND_BOTTOM = 314;
+const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+
+function count(n, singular, plural) {
+  const word = n < NUMBERS.length ? NUMBERS[n] : String(n);
+  return `${word} ${n === 1 ? singular : plural}`;
+}
+
+function greeting() {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', hour: '2-digit', hour12: false }).format(new Date()));
+  return hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening';
+}
+
+/** Places tags in four lanes around the band so no two overlap. */
+function layoutTags(items, start) {
+  const lanes = [
+    { name: 'A2', top: 190, above: true, used: [] },
+    { name: 'B1', top: 334, above: false, used: [] },
+    { name: 'A1', top: 48, above: true, used: [] },
+    { name: 'B2', top: 438, above: false, used: [] },
+  ];
+  const width = 12 + WINDOW_DAYS * CELL + 12;
+  const fits = (lane, a, b) => a >= 0 && b <= width && lane.used.every(([x, y]) => b + 8 <= x || a >= y + 8);
+  return items.map(item => {
+    const day = Math.max(0, Math.min(WINDOW_DAYS - 1, daysBetween(start, item.anchor)));
+    const x = 12 + day * CELL + CELL / 2;
+    const w = item.hero ? 320 : 210;
+    const order = item.hero ? [lanes[2]] : lanes;
+    for (const lane of order) {
+      for (const right of [false, true]) {
+        const a = right ? x - w : x;
+        if (fits(lane, a, a + w)) {
+          lane.used.push([a, a + w]);
+          return { ...item, x, left: a, width: w, lane, right };
+        }
+      }
+    }
+    return null;
+  }).filter(Boolean);
+}
 
 export function renderOverview(container, state, actions) {
   const { currentUser, currentScope } = state;
+  const today = todayIso(state);
+  const allowedOrgIds = currentUser.isGlobalOwner ? state.organizations.map(o => o.id) : currentUser.memberships.map(m => m.orgId);
+  const inScope = (orgId) => (currentScope === 'all' ? allowedOrgIds.includes(orgId) : orgId === currentScope);
+  const leadOrgs = new Set(currentUser.memberships.filter(m => m.role === 'Lead' || m.role === 'Owner').map(m => m.orgId));
+  const isLeadOf = (orgId) => currentUser.isGlobalOwner || leadOrgs.has(orgId);
 
-  // Determine user permission in current scope
-  const isOwner = currentUser.isGlobalOwner;
-  const userMembership = currentUser.memberships.find(m => m.orgId === currentScope);
-  const isLead = isOwner || (userMembership && userMembership.role === 'Lead');
+  const open = state.tasks.filter(t => !t.archived && inScope(t.orgId) && workflowStatus(t.status) !== 'Done');
+  const mine = open.filter(t => t.assignee === currentUser.id);
+  const reviews = open.filter(t => workflowStatus(t.status) === 'In review' && t.assignee !== currentUser.id && isLeadOf(t.orgId));
+  const late = mine.filter(t => isLate(t, today));
+  const dueToday = mine.filter(t => t.dueDate === today);
 
-  // Filter scoped data
-  let scopedMembers = state.members;
-  let scopedTasks = state.tasks.filter(t => !t.archived);
-  let scopedAnnouncements = state.announcements.filter(a => !a.archived && a.status === 'published');
+  const parts = [];
+  if (late.length) parts.push(`${count(late.length, 'thing is', 'things are').toLowerCase().replace(/^./, c => c.toUpperCase())} late`);
+  if (reviews.length) parts.push(`${count(reviews.length, 'review is', 'reviews are').toLowerCase()} waiting on you`);
+  if (!late.length && dueToday.length) parts.push(`${count(dueToday.length, 'task is', 'tasks are').toLowerCase()} due today`);
+  const sentence = parts.length
+    ? `${greeting()}, ${escapeHtml(currentUser.displayName)}. ${parts.join(', and ').replace(/^./, c => c.toUpperCase())}.`
+    : `${greeting()}, ${escapeHtml(currentUser.displayName)}. Nothing is late.`;
 
-  if (currentScope !== 'all') {
-    scopedMembers = scopedMembers.filter(m => m.orgId === currentScope);
-    scopedTasks = scopedTasks.filter(t => t.orgId === currentScope);
-    scopedAnnouncements = scopedAnnouncements.filter(a => a.targetOrgs.includes(currentScope));
-  } else {
-    // For Member or Lead viewing, if not owner, only show permitted
-    if (!isOwner) {
-      const allowedOrgIds = currentUser.memberships.map(m => m.orgId);
-      scopedMembers = scopedMembers.filter(m => allowedOrgIds.includes(m.orgId));
-      scopedTasks = scopedTasks.filter(t => allowedOrgIds.includes(t.orgId));
-      scopedAnnouncements = scopedAnnouncements.filter(a => a.targetOrgs.some(o => allowedOrgIds.includes(o)));
-    }
-  }
+  // The river shows the caller's own work plus reviews they owe, one tag per task.
+  const riverTasks = [...new Map([...reviews, ...mine].map(t => [t.id, t])).values()];
+  const start = addDays(today, -WINDOW_BEFORE);
+  const end = addDays(start, WINDOW_DAYS - 1);
+  const dated = riverTasks.filter(t => t.dueDate && t.dueDate <= end);
+  const later = riverTasks.filter(t => t.dueDate && t.dueDate > end);
+  const undated = riverTasks.filter(t => !t.dueDate);
+  const heroTask = reviews[0] || late[0] || dueToday[0] || null;
+  const ordered = [
+    ...(heroTask && dated.includes(heroTask) ? [{ task: heroTask, hero: true }] : []),
+    ...dated.filter(t => t !== heroTask).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map(task => ({ task })),
+  ].map(item => ({ ...item, anchor: item.hero && item.task.dueDate < start ? start : (item.task.dueDate < start ? start : item.task.dueDate) }));
+  const placed = layoutTags(ordered, start);
 
-  // Metrics calculation per PROD-003:
-  // Active members count (distinct user IDs if combined)
-  const activeMembersCount = state.realOverviewMetrics
-    ? state.realOverviewMetrics.activeMembers
-    : (currentScope === 'all'
-      ? new Set(scopedMembers.filter(m => m.status === 'active').map(m => m.userId)).size
-      : scopedMembers.filter(m => m.status === 'active').length);
+  const todayX = 12 + WINDOW_BEFORE * CELL + CELL / 2;
+  const footText = (t) => {
+    const isReview = reviews.includes(t);
+    if (isReview) return `Review for ${escapeHtml(t.assigneeName || 'Unassigned')}, ${escapeHtml(dueLabel(t.dueDate, today, t.status))}`;
+    return `${escapeHtml(dueLabel(t.dueDate, today, t.status))}${isBlocked(t) ? ', blocked' : ''}`;
+  };
 
-  // Open tasks: not archived and not Done
-  const openTasks = scopedTasks.filter(t => t.status !== 'Done');
-  const openTasksCount = state.realOverviewMetrics
-    ? state.realOverviewMetrics.openTasks
-    : openTasks.length;
+  const riverHtml = placed.map(({ task: t, hero, x, left, width, lane, right }) => {
+    const color = projectColor(state, t.projectId);
+    const ink = inkOn(color);
+    const height = hero ? 140 : 86;
+    const stemTop = lane.above ? lane.top + height : BAND_BOTTOM;
+    const stemHeight = lane.above ? BAND_TOP - lane.top - height : lane.top - BAND_BOTTOM;
+    const radius = right ? (lane.above ? '16px 16px 4px 16px' : '16px 4px 16px 16px') : (lane.above ? '16px 16px 16px 4px' : '4px 16px 16px 16px');
+    return `
+      <span class="river-stem" aria-hidden="true" style="left:${x - 1}px;top:${stemTop}px;height:${Math.max(0, stemHeight)}px;background:${color}"></span>
+      <span class="river-pin" aria-hidden="true" style="left:${x - 9}px;top:${(lane.above ? BAND_TOP : BAND_BOTTOM) - 9}px;background:${color}"></span>
+      <button type="button" class="river-tag btn-open-task-detail${hero ? ' is-hero' : ''}" data-task-id="${escapeHtml(t.id)}"
+        style="left:${left}px;top:${lane.top}px;width:${width}px;min-height:${height}px;background:${color};color:${ink};border-radius:${radius}">
+        <span class="river-tag-top"><span>${escapeHtml(taskKey(state, t))}</span><span style="margin-left:auto">${isBlocked(t) ? 'Blocked' : escapeHtml(workflowStatus(t.status))}</span></span>
+        <span class="river-tag-title">${escapeHtml(t.title)}</span>
+        <span class="river-tag-foot">${footText(t)}</span>
+      </button>`;
+  }).join('');
 
-  // Overdue: open with dueDate < today Manila date ('2026-09-16')
-  const todayManila = '2026-09-16';
-  const overdueTasks = openTasks.filter(t => t.dueDate && t.dueDate < todayManila);
-  const overdueTasksCount = state.realOverviewMetrics
-    ? state.realOverviewMetrics.overdueTasks
-    : overdueTasks.length;
+  const listGroups = [
+    ['Late', riverTasks.filter(t => isLate(t, today)), true],
+    ['Today', riverTasks.filter(t => t.dueDate === today), false],
+    ['Next 7 days', riverTasks.filter(t => t.dueDate > today && daysBetween(today, t.dueDate) <= 7), false],
+    ['Later', riverTasks.filter(t => t.dueDate && daysBetween(today, t.dueDate) > 7), false],
+    ['No date', undated, false],
+  ].filter(([, list]) => list.length);
 
-  // Recent announcements: published within last 7 Manila days (>= '2026-09-10')
-  const recentAnnouncements = scopedAnnouncements.filter(a => a.publishedAt && a.publishedAt.slice(0, 10) >= '2026-09-10');
-  const recentAnnouncementsCount = state.realOverviewMetrics
-    ? state.realOverviewMetrics.announcements
-    : recentAnnouncements.length;
+  const rowHtml = (t) => `
+    <div class="task-row home-row">
+      ${keyTag(state, t)}
+      <button type="button" class="task-row-title btn-open-task-detail" data-task-id="${escapeHtml(t.id)}">${escapeHtml(t.title)}</button>
+      <span class="task-row-tags">${isBlocked(t) ? blockedTag() : ''}<span class="label-chip">${escapeHtml(workflowStatus(t.status))}</span><span class="label-chip">${escapeHtml(projectFor(state, t)?.name || orgLabel(state, t.orgId))}</span></span>
+      <span class="due-text${isLate(t, today) ? ' is-late' : ''}">${escapeHtml(dueLabel(t.dueDate, today, t.status))}</span>
+    </div>`;
 
-  // Actionable tasks: overdue first, then In progress or high priority
-  const actionableTasks = [...openTasks].sort((a, b) => {
-    const aOverdue = a.dueDate && a.dueDate < todayManila ? 1 : 0;
-    const bOverdue = b.dueDate && b.dueDate < todayManila ? 1 : 0;
-    if (aOverdue !== bOverdue) return bOverdue - aOverdue;
-    const priorityOrder = { High: 3, Medium: 2, Low: 1 };
-    return (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
-  }).slice(0, 5);
+  const announcements = state.announcements
+    .filter(a => !a.archived && a.status === 'published' && a.targetOrgs.some(inScope))
+    .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
+  const latestPost = announcements[0];
+  const view = state.homeView || 'river';
+  const { month } = monthDay(today);
 
   container.innerHTML = `
     <header class="page-header">
-      <div class="page-title-group">
-        <h1>Overview</h1>
-        <p>Current Scope: <strong>${currentScope === 'all' ? 'All Organizations' : escapeHtml(orgLabel(state, currentScope))}</strong></p>
+      <div class="page-title-group" style="max-width:820px">
+        <h1 data-page="for-you">${sentence}</h1>
+        <p>${escapeHtml(`${month} ${monthDay(today).day}`)}. ${count(mine.length, 'open task is', 'open tasks are')} assigned to you in ${currentScope === 'all' ? 'all workspaces' : escapeHtml(orgLabel(state, currentScope))}.</p>
       </div>
-      <div class="page-actions">
-        ${isLead ? `
-          <button class="btn btn-secondary btn-sm" id="btn-quick-invite">Invite member</button>
-          <button class="btn btn-secondary btn-sm" id="btn-quick-task">New task</button>
-          <button class="btn btn-primary btn-sm" id="btn-quick-announcement">New announcement</button>
-        ` : ''}
+      <div class="view-switch" role="group" aria-label="Home view">
+        <button type="button" data-home-view="river" aria-pressed="${view === 'river'}">River</button>
+        <button type="button" data-home-view="list" aria-pressed="${view === 'list'}">List</button>
       </div>
     </header>
 
-    <div class="content-area">
-      <!-- Four existing metrics with overdue tasks as the hero -->
-      <section aria-label="Organization Metrics" class="grid-cards overview-metrics">
-        <article class="stat-card stat-card-hero" data-metric="overdue-tasks">
-          <div class="stat-card-title">Overdue Tasks</div>
-          <div class="stat-card-value">${overdueTasksCount}</div>
-          <div class="stat-card-sub">Due before Manila today (${todayManila})</div>
-          <button class="btn btn-primary btn-sm" id="btn-hero-view-overdue">Review tasks</button>
-        </article>
-
-        <article class="stat-card stat-card-support stat-card-support-aqua" data-metric="members">
-          <div class="stat-card-title">Active Members</div>
-          <div class="stat-card-value">${activeMembersCount}</div>
-          <div class="stat-card-sub">${currentScope === 'all' ? 'Deduplicated across organizations' : 'In this organization'}</div>
-        </article>
-
-        <article class="stat-card stat-card-support stat-card-support-mint" data-metric="open-tasks">
-          <div class="stat-card-title">Open Tasks</div>
-          <div class="stat-card-value">${openTasksCount}</div>
-          <div class="stat-card-sub">In backlog, progress, or blocked</div>
-        </article>
-
-        <article class="stat-card stat-card-support stat-card-support-lime" data-metric="announcements">
-          <div class="stat-card-title">Recent Announcements</div>
-          <div class="stat-card-value">${recentAnnouncementsCount}</div>
-          <div class="stat-card-sub">Published in the last 7 days</div>
-        </article>
-      </section>
-
-      <!-- Actionable Tasks Section -->
-      <section class="section-panel" aria-labelledby="actionable-tasks-title">
-        <div class="section-panel-header">
-          <h2 id="actionable-tasks-title" class="section-panel-title">Actionable Tasks</h2>
-          <button class="btn btn-secondary btn-sm" id="btn-view-all-tasks">View all tasks</button>
+    <div class="content-area" style="padding-top:0">
+      ${riverTasks.length === 0 ? `
+        <div class="state-box">
+          <p class="state-box-title">Nothing is assigned to you</p>
+          <p class="state-box-desc">Open a project to pick up work, or ask a lead to assign you a task.</p>
+          <button class="btn btn-primary btn-sm" id="btn-home-open-projects">Open projects</button>
         </div>
-
-        ${actionableTasks.length === 0 ? `
-          <div class="state-box">
-            <p class="state-box-title">No urgent tasks pending</p>
-            <p class="state-box-desc">All tasks are up to date or completed.</p>
-            ${isLead ? `<button class="btn btn-primary btn-sm" id="btn-empty-task">Create a task</button>` : ''}
-          </div>
-        ` : `
-          <div class="table-responsive record-table-view">
-            <table class="data-table" aria-label="Actionable tasks list">
-              <thead>
-                <tr>
-                  <th scope="col">Title</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Priority</th>
-                  <th scope="col">Assignee</th>
-                  <th scope="col">Due Date</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${actionableTasks.map(t => {
-                  const isOverdue = t.dueDate && t.dueDate < todayManila;
-                  return `
-                    <tr>
-                      <td>
-                        <strong>${escapeHtml(t.title)}</strong>
-                        ${t.orgId ? `<div style="font-size:0.75rem; color:var(--color-text-muted);">${escapeHtml(orgLabel(state, t.orgId))}</div>` : ''}
-                      </td>
-                      <td><span class="badge badge-${t.status.toLowerCase().replace(' ', '_')}">${t.status}</span></td>
-                      <td><span class="badge badge-${t.priority.toLowerCase()}">${t.priority}</span></td>
-                      <td>${escapeHtml(t.assigneeName || 'Unassigned')}</td>
-                      <td>
-                        <span style="${isOverdue ? 'color: var(--color-danger); font-weight: 700;' : ''}">
-                          ${t.dueDate || 'No date'} ${isOverdue ? '(Overdue)' : ''}
-                        </span>
-                      </td>
-                      <td>
-                        <button class="btn btn-secondary btn-sm btn-open-task" data-task-id="${t.id}">View</button>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-          <div class="mobile-record-list" aria-label="Actionable tasks">
-            ${actionableTasks.map(t => {
-              const isOverdue = t.dueDate && t.dueDate < todayManila;
-              return `
-                <article class="responsive-record-card">
-                  <div class="record-card-chips">
-                    <span class="badge badge-${t.status.toLowerCase().replace(' ', '_')}">${escapeHtml(t.status)}</span>
-                    <span class="badge badge-${t.priority.toLowerCase()}">${escapeHtml(t.priority)} priority</span>
-                    ${isOverdue ? '<span class="badge badge-blocked">Overdue</span>' : ''}
-                  </div>
-                  <strong>${escapeHtml(t.title)}</strong>
-                  <p class="record-card-subline">${t.orgId ? escapeHtml(orgLabel(state, t.orgId)) : ''}</p>
-                  <div class="record-card-meta">
-                    <span>${escapeHtml(t.assigneeName || 'Unassigned')}</span>
-                    <span>${escapeHtml(t.dueDate || 'No date')}${isOverdue ? ' (Overdue)' : ''}</span>
-                  </div>
-                  <button class="btn btn-secondary btn-sm btn-open-task" data-task-id="${escapeHtml(t.id)}">View task</button>
-                </article>
-              `;
-            }).join('')}
-          </div>
-        `}
-      </section>
-
-      <!-- Recent Announcements Section -->
-      <section class="section-panel" aria-labelledby="recent-announcements-title">
-        <div class="section-panel-header">
-          <h2 id="recent-announcements-title" class="section-panel-title">Recent Announcements</h2>
-          <button class="btn btn-secondary btn-sm" id="btn-view-all-announcements">View all announcements</button>
+      ` : view === 'river' ? `
+        <div class="river-scroll" id="home-river">
+          <section class="river" aria-label="Your tasks by due date, ${escapeHtml(start)} to ${escapeHtml(end)}" style="width:${24 + WINDOW_DAYS * CELL}px;height:540px">
+            <span class="river-past" aria-hidden="true" style="width:${todayX - CELL / 2 + 4}px"></span>
+            <span class="river-label is-past" style="left:14px">Past due</span>
+            <span class="river-label" style="right:14px;color:var(--muted)">Later</span>
+            <span class="river-today" aria-hidden="true" style="left:${todayX - 1}px"></span>
+            <div class="river-band" style="top:${BAND_TOP}px">${dateBand(start, WINDOW_DAYS, today, { cell: CELL })}</div>
+            ${riverHtml}
+          </section>
         </div>
+        <div class="home-list river-mobile" aria-hidden="true"></div>
+      ` : `
+        <div class="home-list">
+          ${listGroups.map(([label, list, lateGroup]) => `
+            <section class="home-list-group${lateGroup ? ' is-late' : ''}" aria-label="${label}">
+              <h2>${label} <span style="font-family:var(--font-family);font-weight:500;font-size:0.8125rem;color:var(--muted)">${list.length}</span></h2>
+              ${list.map(rowHtml).join('')}
+            </section>`).join('')}
+        </div>
+      `}
 
-        ${recentAnnouncements.length === 0 ? `
-          <div class="state-box">
-            <p class="state-box-title">No recent announcements</p>
-            <p class="state-box-desc">No messages published in the last 7 days.</p>
-            ${isLead ? `<button class="btn btn-primary btn-sm" id="btn-empty-announcement">Create announcement</button>` : ''}
-          </div>
-        ` : `
-          <div style="display: flex; flex-direction: column; gap: var(--spacing-4);">
-            ${recentAnnouncements.map(a => `
-              <article class="responsive-record-card" style="border-left: 4px solid var(--color-primary);">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:var(--spacing-2);">
-                  <h3 style="font-size: var(--font-size-base); font-weight:700;">${escapeHtml(a.title)}</h3>
-                  <span class="badge badge-published">Published</span>
-                </div>
-                <p style="font-size: var(--font-size-sm); color: var(--color-text-muted); margin: var(--spacing-1) 0;">
-                  By ${escapeHtml(a.authorName)} • ${a.publishedAt?.slice(0, 10)} • Target: ${escapeHtml(orgLabels(state, a.targetOrgs))}
-                </p>
-                <p style="font-size: var(--font-size-sm);">${escapeHtml(a.body)}</p>
-              </article>
-            `).join('')}
-          </div>
-        `}
-      </section>
+      <div class="home-footer">
+        ${later.length ? `<span><strong>Later:</strong> ${later.map(t => `<button type="button" class="task-row-title btn-open-task-detail" style="display:inline" data-task-id="${escapeHtml(t.id)}">${escapeHtml(taskKey(state, t))}</button>`).join(', ')}</span>` : ''}
+        ${undated.length && view === 'river' ? `<span><strong>No date:</strong> ${undated.map(t => `<button type="button" class="task-row-title btn-open-task-detail" style="display:inline" data-task-id="${escapeHtml(t.id)}">${escapeHtml(taskKey(state, t))} ${escapeHtml(t.title)}</button>`).join(', ')}</span>` : ''}
+        ${latestPost ? `<span style="margin-left:auto"><strong>Latest post:</strong> <button type="button" class="task-row-title" id="btn-home-latest-post" style="display:inline;color:var(--blue)">${escapeHtml(latestPost.title)}</button>, ${escapeHtml(latestPost.authorName)}</span>` : ''}
+      </div>
     </div>
   `;
 
-  // Attach quick action listeners
-  if (isLead) {
-    container.querySelector('#btn-quick-invite')?.addEventListener('click', () => actions.openInviteModal());
-    container.querySelector('#btn-quick-task')?.addEventListener('click', () => actions.openTaskCreateModal());
-    container.querySelector('#btn-quick-announcement')?.addEventListener('click', () => actions.openAnnouncementComposeModal());
-    container.querySelector('#btn-empty-task')?.addEventListener('click', () => actions.openTaskCreateModal());
-    container.querySelector('#btn-empty-announcement')?.addEventListener('click', () => actions.openAnnouncementComposeModal());
-  }
-
-  container.querySelector('#btn-view-all-tasks')?.addEventListener('click', () => actions.navigateTo('tasks'));
-  container.querySelector('#btn-hero-view-overdue')?.addEventListener('click', () => actions.navigateTo('tasks'));
-  container.querySelector('#btn-view-all-announcements')?.addEventListener('click', () => actions.navigateTo('announcements'));
-
-  container.querySelectorAll('.btn-open-task').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const taskId = e.currentTarget.getAttribute('data-task-id');
-      actions.openTaskDetailModal(taskId, e.currentTarget);
+  container.querySelectorAll('[data-home-view]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.homeView = button.dataset.homeView;
+      renderOverview(container, state, actions);
     });
   });
+  container.querySelectorAll('.btn-open-task-detail').forEach(button => {
+    button.addEventListener('click', (event) => openTaskDetailModal(event.currentTarget.dataset.taskId, state, actions, event.currentTarget));
+  });
+  container.querySelector('#btn-home-open-projects')?.addEventListener('click', () => actions.openProject(null));
+  container.querySelector('#btn-home-latest-post')?.addEventListener('click', () => actions.navigateTo('announcements'));
+
+  // On phones the river becomes a vertical agenda along the band (PROD-005 revision 5 Phone).
+  const mobile = container.querySelector('.river-mobile');
+  if (mobile) {
+    mobile.removeAttribute('aria-hidden');
+    mobile.innerHTML = listGroups.map(([label, list, lateGroup]) => `
+      <section class="home-list-group${lateGroup ? ' is-late' : ''}" aria-label="${label}">
+        <h2>${label}</h2>
+        ${list.map(rowHtml).join('')}
+      </section>`).join('');
+    mobile.querySelectorAll('.btn-open-task-detail').forEach(button => {
+      button.addEventListener('click', (event) => openTaskDetailModal(event.currentTarget.dataset.taskId, state, actions, event.currentTarget));
+    });
+  }
 }

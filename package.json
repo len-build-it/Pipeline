@@ -11,7 +11,7 @@
     "db:migrate:test": "node db/migrate.js --test",
     "test:auth": "node --test --test-concurrency=1 tests/auth/auth.test.js",
     "test:members": "node --test --test-concurrency=1 tests/members/members.test.js",
-    "test:tasks": "node --test --test-concurrency=1 tests/tasks/tasks.test.js",
+    "test:tasks": "node --test --test-concurrency=1 tests/tasks/*.test.js",
     "test:announcements": "node --test --test-concurrency=1 tests/announcements/announcements.test.js",
     "test:finance": "node --test --test-concurrency=1 tests/finance/*.test.js",
     "test:security": "node --test --test-concurrency=1 tests/security/*.test.js",

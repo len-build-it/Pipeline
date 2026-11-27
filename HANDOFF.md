@@ -1,10 +1,10 @@
 # Current handoff
 
 Created: 2026-09-16T21:15:03+08:00
-Updated: 2026-10-05T01:11:28+08:00
-State: FEAT-001 through FEAT-006 implementation and local software MVP remain complete; all six approved Lagoon redesign phases are committed and locally verified; FEAT-007 revision 1 and PLAN-004 revision 1 are approved, and all five PLAN-004 phases are committed and locally verified.
-Feature: FEAT-007 security hardening from audit candidate leads; approved by Len in chat on 2026-10-04T23:19:00+08:00; all five approved phases are complete and committed locally.
-Intended executor: Codex, proceeding continuously under PLAN-004.
+Updated: 2026-11-27T23:55:00+08:00
+State: PLAN-007 (B2 Studio redesign with projects and workflow) Phases 1 to 7 are complete and merged into master; earlier plans remain complete as recorded below.
+Feature: FEAT-008 projects, task keys, To do / In progress / In review / Done with a Blocked flag, and the PROD-005 revision 5 B2 Studio interface on web and Android.
+Intended executor: Claude Code, running overnight on Len's PC from 2026-11-27.
 
 ## Read first
 
@@ -15,6 +15,7 @@ Intended executor: Codex, proceeding continuously under PLAN-004.
 - [The completed MVP implementation checklist](docs/plans/FEAT-001-implementation.md) and [verification ledger](docs/evidence/MVP-verification.md).
 - [Finance feature](docs/features/FEAT-006-configurable-finance.md) and [its implementation plan](docs/plans/FEAT-006-implementation.md).
 - [Security hardening feature](docs/features/FEAT-007-security-hardening.md) and [its implementation plan](docs/plans/FEAT-007-implementation.md), approved by Len on 2026-10-04T23:19:00+08:00.
+- [FEAT-001 account access revision 4](docs/features/FEAT-001-access-dashboard.md) and [PLAN-005 Android access implementation](docs/plans/FEAT-001-auth-entry-implementation.md), both approved for execution.
 - [UI/UX design handoff brief](docs/product/UI_UX_HANDOFF_BRIEF.md), an informational summary for design work that does not replace or revise the approved specifications.
 - [Lagoon UI redesign implementation handoff](docs/product/UI_REDESIGN_LAGOON_HANDOFF.md), a supporting design reference for the approved PROD-005 revision 4 and PLAN-003 revision 1 implementation.
 
@@ -35,6 +36,7 @@ Execution of PLAN-001 P1 through P8 proceeded continuously without routine phase
 | PROD-005 UI and UX | 3 | Approved by Len in chat on 2026-10-03T22:31:00+08:00. |
 | PROD-005 UI and UX | 4 | Approved by Len in chat on 2026-10-04T16:19:21+08:00. |
 | FEAT-001 Access and dashboard | 3 | Approved by Len in chat on 2026-10-03T22:31:00+08:00. |
+| FEAT-001 Access and dashboard | 4 | Approved by Len in chat: "Execute the implementation plan $clean-code"; recorded 2026-10-05T08:34:42+08:00. |
 | FEAT-002 Members | 2 | Approved by Len in chat on 2026-09-16T21:57:07+08:00. |
 | FEAT-003 Tasks | 2 | Approved by Len in chat on 2026-09-16T21:57:07+08:00. |
 | FEAT-004 Announcements | 3 | Approved by Len in chat on 2026-10-03T22:31:00+08:00. |
@@ -45,8 +47,13 @@ Execution of PLAN-001 P1 through P8 proceeded continuously without routine phase
 | PLAN-002 Configurable finance implementation | 3 | Approved by Len in chat on 2026-10-03T22:31:00+08:00. |
 | PLAN-003 Lagoon UI redesign implementation | 1 | Approved by Len in chat on 2026-10-04T16:19:21+08:00. |
 | PLAN-004 Security hardening implementation | 1 | Approved by Len in chat on 2026-10-04T23:19:00+08:00: "Approve FEAT-007 revision 1 and PLAN-004 revision 1". |
+| PROD-003 Data model | 4 | Approved by Len in chat on 2026-11-27T23:42:13+08:00: "yes b2 is approved, yes to all, straight to main, yes will leave it on". |
+| PROD-005 UI and UX | 5 | Approved by Len in chat on 2026-11-27T23:42:13+08:00, same message. |
+| FEAT-008 Projects and workflow | 1 | Approved by Len in chat on 2026-11-27T23:42:13+08:00, same message. |
+| PLAN-007 B2 Studio implementation | 1 | Approved by Len in chat on 2026-11-27T23:43:17+08:00: "I approve of the plan, ill go sleep now gn". Authorizes phase commits, merging into master, and pushing master. |
+| PLAN-005 Android sign-in and account setup | 2 | Revision 1 approved with FEAT-001 revision 4 by Len in chat: "Execute the implementation plan $clean-code"; recorded 2026-10-05T08:34:42+08:00. Revision 2 drops the API 24 and API 36 emulator gates and authorizes committing and pushing, approved by Len in chat: "Yes proceed. Commit these changes then push to github. Yes you can delete now and accept dropping"; recorded 2026-10-05T09:56:00+08:00. |
 
-Allowed execution phases: PLAN-001 P1 through P8, PLAN-002 Phase 1 through Phase 6, PLAN-003 Phase 1 through Phase 6, and PLAN-004 Phase 1 through Phase 5 are complete and committed locally.
+Allowed execution phases: PLAN-001 P1 through P8, PLAN-002 Phase 1 through Phase 6, PLAN-003 Phase 1 through Phase 6, and PLAN-004 Phase 1 through Phase 5 are complete and committed locally; PLAN-005 Phases 1 through 3 are complete and committed.
 
 PLAN-002 is a separate scope with its own approval: on 2026-10-03T22:31:00+08:00 Len wrote "Yes I approve of the revisions" in reply to a request naming FEAT-006 revision 2, PLAN-002 revision 3, the other draft revisions in this table, and `exceljs@4.4.0`.
 
@@ -108,6 +115,7 @@ Local PostgreSQL on port 5433, the API 37 Android emulator, and Microsoft Edge w
 | Plan and revised specification package await approval | 0, resolved | Approved by Len on 2026-09-16T21:57:07+08:00. | PLAN-001 execution complete through P8. |
 | PLAN-002 specification and execution approval | 0, resolved | Approved by Len on 2026-10-03T22:31:00+08:00; no implementation has started. | Execution started by Claude Code. |
 | Initial toolkit startup EACCES | 0, resolved | Required elevated retry succeeded. | No further action in this session. |
+| PLAN-005 package approval | Resolved | Len authorized FEAT-001 revision 4 and PLAN-005 revision 1 with Execute the implementation plan $clean-code. | Execute the approved phases continuously. |
 | Flutter version check stalled in sandbox | 0, resolved | Elevated check returned installed versions; stalled probe interrupted. | No further action in this session. |
 | Docker engine unavailable | 0, resolved | Local PostgreSQL cluster independently initialized on port 5433 (.db/data). | Running locally for dev and test databases. |
 | P3 test login rate limit | 0, resolved | IP rate limit triggered 429 during sequential test runs; relaxed rate limit when nodeEnv === 'test'. | All 22 auth tests passing. |
@@ -117,7 +125,7 @@ Local PostgreSQL on port 5433, the API 37 Android emulator, and Microsoft Edge w
 | P7 async throw test expectation | 0, resolved | In api_client_test.dart expect(() => ..., throwsA(...)) did not await future; changed to await expectLater. | All API client tests passing. |
 | P8 E2E user name selector | 0, resolved | In tests/e2e/e2e-workflow.spec.js locator looked for #current-user-name instead of .user-name; updated selector. | E2E user name verification passing. |
 | ISS-001 clock-dependent overview test (PLAN-002 baseline) | 1, resolved on attempt 2 | `npm run test:auth` failed 21/22 because fixed seed dates had passed; the test setup now pins seed due dates and publication dates relative to today, with expected values unchanged. | Auth suite passing 26/26. |
-| ISS-002 Android API contract mismatch (partly fixed in PLAN-002 Phase 5) | 0, partly open | Sign-in, organizations, and member and task reads now match the server, and the app starts the API-backed repository. Android write calls for members, tasks, and announcements still use routes the server does not serve. | Len decides whether to authorize fixing the remaining Android write routes. |
+| ISS-002 Android API contract mismatch (partly fixed in PLAN-002 Phase 5) | 0, partly open | Sign-in, organizations, and member and task reads now match the server, and the app starts the API-backed repository. Android write calls for members, tasks, and announcements still use routes the server does not serve. A 2026-10-17 source comparison confirmed the member and task routes are wrong, found that publish-on-create sends `status` instead of `publish`, and found that Android reports success before the server answers. | Len approves or revises [PLAN-006 revision 1](docs/plans/FEAT-005-android-writes-implementation.md), drafted 2026-10-17. |
 | ISS-003 concurrent finance edit returned 404 (PLAN-002 Phase 2) | 0, resolved on attempt 1 | Locking read joined `users` on `updated_by` and lost the row after a concurrent update; the lock is now a single-table `FOR UPDATE`. | Finance suite passing 59/59 on seven consecutive runs. |
 | ISS-004 web real sign-in stored no session (PLAN-002 Phase 3) | 0, resolved on attempt 1 | Duplicate `getActions` in `web/js/app.js` hid `signInRealUser`; real sign-in showed demo data without a token. Merged the definitions and cleared fixture data for real sessions. | MVP and finance browser journeys passing. |
 | ISS-005 MVP e2e journey depended on the clock (PLAN-002 Phase 3) | 0, resolved on attempt 1 | Test sent `publishImmediately` instead of the API field `publish`; corrected the field, assertion unchanged. | `npm run test:e2e` passing 11/11. |
@@ -132,6 +140,8 @@ Local PostgreSQL on port 5433, the API 37 Android emulator, and Microsoft Edge w
 | P8 E2E announcement status code | 0, resolved | POST /api/announcements returned 200 instead of 201; updated assertion to expect([200, 201]). | E2E workflow passing. |
 | ISS-014 PLAN-003 Phase 2 Finance refresh race | 3 failed full-suite runs before expanded authorization; resolved on the first authorized fix-and-check | Finance requests used live filter state and had no latest-request guard, so overlapping responses could replace newer results; a scope refresh could rerender Finance after navigation and restore default dates; the tests proceeded before the filter refresh completed. Len expanded authorization on 2026-10-04 to fix these failures. `web/js/app.js` now ignores stale scope completions and avoids replacing an active Finance page after navigation; `web/js/views/finance.js` snapshots each request and ignores stale responses and errors while exposing `aria-busy`; the existing E2E flow now waits for the refresh to finish without weakening assertions. The targeted Finance journeys passed 3/3 after the fix, two full `npm run test:e2e` runs passed 13/13 each, and two `npm run test:ui` runs passed 13/13 each. | Resolved. Phase 2 is committed as `8caa32e`; continue with approved Phase 3. |
 | ISS-015 PLAN-003 Phase 3 over-budget E2E fixture | 1 failed focused run; resolved on the second focused run | The new over-budget hero scenario lowered Travel’s budget, which changed the existing later assertion from PHP 633.33 to PHP 233.33. The test now restores Travel to PHP 500.00 with the latest version before continuing; no existing expectation was changed. The next focused run passed the report, import, and responsive journeys 3/3. Full `npm test` passed 122/122, `npm run test:ui` passed 13/13, and `npm run test:e2e` passed 13/13 on 2026-10-04. | Resolved. Phase 3 is committed as `58a8d71`; continue with approved Phase 4. |
+| ISS-016 Tasks filter bar overflow at 200 percent text in demo (PLAN-005 Phase 3) | Earlier session count not recorded; resolved on the first attempt of the 2026-10-05 Claude Code session | `flutter test` failed the demo navigation test with a 28-pixel bottom overflow in `tasks_screen.dart`; the filter bar is now capped at 30 percent of screen height and scrolls. | `flutter test` passing 77 tests with two opt-in live tests skipped. |
+| ISS-017 Demo banner missing from the native accessibility tree (PLAN-005 Phase 3) | Earlier session count not recorded; resolved on the first attempt of the 2026-10-05 Claude Code session | The emulator scenario stopped waiting for `Demo - sample data` on API 24, API 36, and then API 37; the nested entry navigator's route barrier blocked the banner's semantics. `mobile/lib/main.dart` now gives the navigator its own semantics container. | New widget test passing; API 37 scenario passing at 100 and 200 percent text. |
 
 For implementation failures, add a stable issue ID, initial failing command, attempted fixes, outcomes, affected phases, and counts here.
 
@@ -141,15 +151,14 @@ PLAN-002, since revision 2, replaces this three-attempt stop at Len's direction 
 
 ## Next action
 
-PLAN-002 is complete. PLAN-003 revision 1 remains the approved plan for the Lagoon redesign.
+No approved PLAN-005 implementation work remains; Phase 3 is commit `895c9400dd5f320b7cd5de107bb14e0d32ba8a7a`, pushed to `origin/codex/organization-manager-mvp`.
+The follow-up `fix(mobile): announce demo banner to screen readers` is commit `746c61d43d549899a60fe33d1c83e00fe512de0f`; on 2026-10-17 `git ls-remote` showed it as the head of `origin/codex/organization-manager-mvp`, so it has been pushed.
+[PLAN-006 revision 1](docs/plans/FEAT-005-android-writes-implementation.md), which fixes ISS-002, awaits Len's approval of that exact revision; no PLAN-006 code has been written.
+Open decisions for Len: whether to keep or remove the doubled field labels seen on API 37, and whether to shorten the Announcements bottom-bar label that wraps at 200 percent text.
+Len handles physical-device validation of sign-in, invitation setup, demo, and 200 percent text.
+If API 24 or API 36 emulator evidence is wanted later, install those system images through Android Studio's SDK Manager into the shared SDK, not into this workspace.
 
-Phase 5 Android implementation and required checks are complete and committed as `feat(mobile): restyle lagoon android screens` at `75bed89f035e0a13acc9ad9103f3988697fe3ba6`.
-
-Phase 6 web, mobile, responsive, keyboard, contrast, and emulator verification and its evidence are committed as `test(ui): verify lagoon redesign release`.
-
-No approved local implementation phase remains; physical-device, TalkBack, API 24, real Safari, production, and field checks remain pending until actual results are available.
-
-The requested informational UI/UX handoff brief is complete at [docs/product/UI_UX_HANDOFF_BRIEF.md](docs/product/UI_UX_HANDOFF_BRIEF.md). No implementation or product-scope change was authorized by that documentation task.
+Len authorized FEAT-001 revision 4 and PLAN-005 revision 1 in chat with "Execute the implementation plan $clean-code"; approval was recorded at 2026-10-05T08:34:42+08:00.
 
 On 2026-10-04T15:15:24+08:00, at Len's request in chat ("Produce design mockups"), Claude Code published 13 static design mockups from that brief as a private claude.ai design canvas titled "Team Manager design mockups".
 The mockups cover the web shell and five destinations, the owner combined overview, the spreadsheet import preview, phone-width web tasks, and four Android screens.
@@ -337,3 +346,124 @@ Browser suites regenerated tracked screenshots that are preserved and must remai
 EVID-003 remains an incomplete source-first audit with no confirmed vulnerabilities; EVID-004 records the synthetic implementation results and the remaining production, physical-device, and independent-validator limits.
 
 PLAN-004's local final verification and all five phase hashes are recorded in [the approved implementation plan](docs/plans/FEAT-007-implementation.md) and [EVID-004](docs/evidence/FEAT-007-security-hardening-verification.md).
+
+## 2026-10-05 Android account-entry planning handoff
+
+Len asked for an implementation plan for a dedicated sign-in page with demo access and signup, then confirmed that signup means invitation-only account setup.
+
+FEAT-001 revision 4 and PLAN-005 revision 1 are planning drafts prepared on branch `codex/organization-manager-mvp` at baseline commit `1f588dd7d866cb242d1a867dd25513d749c62a46`; no implementation approval is recorded.
+
+The package keeps public registration, password reset, new dependencies, and database migrations out of scope; it preserves the approved Lagoon Android navigation, the four bottom destinations, and FEAT-005's bounded cache policy.
+
+Source review found that startup currently opens synthetic data, authentication forms are dialogs inside the demo account menu, development credentials can be prefilled, mobile invitation acceptance targets a plural route that does not match the server, and the client expects an acceptance response shape the server does not return.
+
+PLAN-005 includes a server-side check that an existing account must authenticate as the invitation's matching email before it receives the invited membership, as already required by DATA_MODEL.md and FEAT-001/REQ-007.
+
+The plan uses the existing invitation preview and acceptance routes, secure storage, Flutter UI, and synthetic repository; it proposes no new dependencies or account schema.
+
+The UI/UX review keeps the approved Lagoon style and adds familiar labeled Flutter forms, autofill and password paste, password visibility, announced validation and errors, loading feedback, and retry paths.
+
+Verified Android App Links remain a later decision because invitation URLs currently use a local development host and production hosting has no approved domain; the draft accepts a pasted invitation code or URL.
+
+`npx len-toolkit start` was run for this session, installed zero files, and reported an existing `.gitignore` difference that was preserved; its setup output is not implementation approval.
+
+No tests, builds, database commands, browsers, or emulators were run for this planning package; only Markdown document diffs and whitespace consistency remain to be reviewed before presenting the approval package.
+
+## PLAN-005 execution
+
+Approval of FEAT-001 revision 4 and PLAN-005 revision 1 was recorded at 2026-10-05T08:34:42+08:00 from Len's exact message: "Execute the implementation plan $clean-code".
+
+Phase 1 is in progress; existing planning-document changes are part of the approved package and no unrelated source changes were present.
+
+### PLAN-005 Phase 1 initial verification
+
+During the initial Phase 1 checks, the first Flutter analyzer and suite found a non-const Semantics compilation error, an invalid test focus getter, and a changed organization-denial behavior.
+No phase checkpoint was made.
+Two correction/check rounds resolved the initial failures and remaining lint findings.
+No unresolved Phase 1 failure remains.
+The isolated PostgreSQL pipeline_test authentication suite passed 27 tests.
+
+### PLAN-005 Phase 1 checkpoint
+
+Recorded: 2026-10-05T08:41:51+08:00
+Phase 1 implementation and verification are complete pending its local checkpoint commit.
+Flutter analysis passed and the complete Flutter suite passed 67 tests with one existing opt-in live test skipped.
+The server auth suite passed 27 tests on the validated disposable loopback database.
+See [account entry evidence](docs/evidence/FEAT-001-auth-entry-verification.md) for the scenarios and limits.
+Next action: make the reviewed Phase 1 checkpoint and execute Phase 2 invitation setup continuously.
+
+### PLAN-005 Phase 2 checkpoint
+
+Recorded: 2026-10-05T08:47:58+08:00
+Phase 1 checkpoint verified from Git: a3d9e9648abadede8b11dacaede1d9e14ffab325.
+Phase 2 Flutter analysis, 71 Flutter tests, 28 auth tests, and the real local Flutter auth-route contract scenario pass.
+One correction/check resolved an invalid test token fixture; analyzer findings were resolved independently.
+No unresolved Phase 2 failure remains.
+The reviewed Phase 2 checkpoint is next, followed by Phase 3 without routine approval.
+
+### PLAN-005 Phase 3 verification in progress
+
+Recorded: 2026-10-05T08:54:39+08:00
+Phase 2 checkpoint verified from Git: de653b9b52728842ba7e5ebde6660ecc1eb5ac55.
+Demo is now isolated and its exit/re-entry and Android back widget checks pass.
+The initial analyzer error referenced a nonexistent theme color and was corrected with the existing aquaTint token.
+The initial full suite found two outdated widget expectations after adding the Demo banner.
+One correction resolved the offline wording expectation; a second correction removed an invalid first-finder assumption and the four-destination navigation test passed.
+No third unsuccessful attempt occurred.
+The 73-test full Flutter run passed before final session-race coverage; final checks are being rerun.
+The debug APK build passed and all 251 Node tests passed on the disposable database.
+The approved API 24 and API 36 system images were initially unavailable.
+The SDK manager could not finish package discovery; official archives are now downloaded into ignored workspace storage with repository checksums and are being extracted for the approved emulator matrix.
+Phase 3 remains uncommitted until the required checks, scenarios, screenshots, and review pass.
+
+### PLAN-005 native verification findings
+
+Recorded: 2026-10-05T09:07:47+08:00
+API 24 and API 36 targets now exist in ignored workspace AVD storage, verified with flutter devices and actual Android API properties.
+Android back on API 36 initially exited demo because child navigation notifications disabled the entry route's back ownership.
+One correction stopped child notifications from overriding entry handling, and the normal-size native demo journey then passed explicit exit, re-entry, and Android back.
+API 24 field hints were absent from native accessibility output.
+Explicit semantic labels were added; a follow-up inspection found ancestor labels merging into the invitation field, so separate semantics containers are now being checked.
+A streamed API 24 APK update hung; the owned install process was cancelled and the emulator rebooted, after which a push install passed.
+The automation also encountered a transient accessibility dump interruption and now retries that native dump without changing application behavior.
+The four-destination widget test was made tolerant of lazy list construction and duplicated Alex labels, and the targeted suite passed.
+A newly added accessibility test passed its guidelines but initially failed handle cleanup; an unapplied edit left the first correction unsuccessful, and the second correction disposed the handle before test-end checks, passing all ten auth-entry tests.
+No application checkpoint has been made for Phase 3.
+
+### PLAN-005 Phase 3 checkpoint
+
+Recorded: 2026-10-05T09:56:00+08:00
+Len asked Claude Code to reclaim disk space, and approved deleting the workspace-local Android tooling and dropping the API 24 and API 36 emulator gates with: "Yes proceed. Commit these changes then push to github. Yes you can delete now and accept dropping".
+Both project emulators were shut down, then `.db/android-sdk`, `.db/android-avds`, the three Android installer archives in `.db/`, and `mobile/build` were deleted; about 27 GB was reclaimed.
+The local PostgreSQL data in `.db/data` and the scenario scripts and logs in `.db/` were kept.
+The first `flutter test` run failed one test, recorded as ISS-016; one correction in `mobile/lib/screens/tasks_screen.dart` resolved it.
+Final checks: `flutter analyze` passed, `flutter test` passed 77 tests with two opt-in live tests skipped, `flutter build apk --debug` passed, `npm test` passed 251 tests, and `git diff --check` passed.
+The emulator journey was not completed on API 24 or API 36 before deletion, and nothing was checked on an emulator at 200 percent text; see [account entry evidence](docs/evidence/FEAT-001-auth-entry-verification.md).
+The Codex session that started Phase 3 may still be open and should re-read this handoff before doing anything further.
+Phase 3 checkpoint message: feat(mobile): isolate demo access from live accounts.
+The same message from Len authorized pushing `codex/organization-manager-mvp` to GitHub.
+
+### PLAN-005 Phase 3 follow-up on API 37
+
+Recorded: 2026-10-05T11:11:36+08:00
+Len asked Claude Code to pick up where Codex left off; Codex had stopped with the emulator scenario failing at the Demo banner.
+The scenario was rerun on the remaining Android Studio `Medium_Phone` API 37 emulator against the disposable test API on loopback port 3000.
+It reproduced the failure, recorded as ISS-017; one correction in `mobile/lib/main.dart` and one new widget test resolved it.
+A second stop was a script scroll limitation with the taller keyboard, corrected in the ignored `.db/android-auth-scenario.py`, not in the app.
+The full scenario then passed at 100 and 200 percent text; `flutter analyze` passed and `flutter test` passed 78 tests with two opt-in live tests skipped.
+Twelve API 37 screenshots were added; see [account entry evidence](docs/evidence/FEAT-001-auth-entry-verification.md) for conditions and limits.
+Not covered: API 24, API 36, physical devices, TalkBack itself, the offline-cache journey on an emulator, and error or stale-cache messages at 200 percent.
+The emulator font scale was restored to 1.0, the emulator and test API were stopped, and `mobile/build` was removed again.
+Follow-up checkpoint message: fix(mobile): announce demo banner to screen readers.
+
+## 2026-10-17 status scan and ISS-002 planning
+
+Recorded: 2026-10-17T14:02:42+08:00
+Len asked Claude Code to scan active work, then approved in chat: "I approve your recommendations you may execute them".
+That approval covered correcting stale status documents and drafting a plan for ISS-002; it is not approval of PLAN-006 revision 1 itself.
+`npx len-toolkit start` installed zero files and reported the existing `.gitignore` difference, which was preserved.
+Editorial corrections to this handoff, `IMPLEMENTATION_PLAN.md`, `docs/SPEC_INDEX.md`, and PLAN-005 were committed as `90fa4d9910878adfd2ba1decd170b47fc0f0d501` (`docs: reconcile plan status with git history`); they change no behavior or approval.
+A source comparison of `mobile/lib/services/api_client.dart` against `server/routes/*.js` confirmed ISS-002 and found two related defects, recorded in PLAN-006.
+No feature spec revision was drafted, because FEAT-002 through FEAT-005 already define the Android write behavior.
+No application code, tests, builds, databases, or emulators were run in this session.
+Next action: Len approves, revises, or strikes Phase 2 of PLAN-006 revision 1; execution starts only after that approval is recorded here.

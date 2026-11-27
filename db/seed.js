@@ -18,6 +18,15 @@ export async function seedDatabase({ customUrl = null } = {}) {
         ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, status = EXCLUDED.status;
       `);
 
+      // 1b. Projects (each organization also has its default General project)
+      await client.query(`
+        INSERT INTO projects (id, organization_id, name, key) VALUES
+          ('prj-aq-core', 'org-1', 'AqOne Core', 'AQ'),
+          ('prj-dg-platform', 'org-2', 'Guild Platform', 'DG'),
+          ('prj-dg-workshops', 'org-2', 'Workshops', 'WS')
+        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, key = EXCLUDED.key;
+      `);
+
       // 2. Users with hashed passwords
       const defaultPasswordHash = await hashPassword('password123456');
 
@@ -54,15 +63,16 @@ export async function seedDatabase({ customUrl = null } = {}) {
 
       // 4. Tasks
       await client.query(`
-        INSERT INTO tasks (id, organization_id, title, description, creator_id, assignee_id, status, priority, due_date, labels, version) VALUES
-          ('tsk-101', 'org-1', 'Design responsive navigation rail', 'Implement responsive drawer behavior for screens under 768px with full keyboard access.', 'usr-len', 'usr-alex', 'In progress', 'High', '2026-09-25', '["frontend", "accessibility"]'::jsonb, 1),
-          ('tsk-102', 'org-1', 'Audit color contrast ratios for light mode', 'Ensure WCAG AA compliance (4.5:1 for normal text, 3:1 for large text and controls).', 'usr-alex', 'usr-alex', 'Done', 'Medium', '2026-09-15', '["design", "wcag"]'::jsonb, 1),
-          ('tsk-103', 'org-1', 'Review database indexes for membership queries', 'Add indexes on organization_id and user_id to ensure sub-50ms query latency.', 'usr-len', 'usr-sam', 'Backlog', 'Low', '2026-09-12', '["backend", "performance"]'::jsonb, 1),
-          ('tsk-104', 'org-2', 'Setup automated linting and formatting pipeline', 'Configure ESLint, Prettier, and Flutter analyze scripts across both codebases.', 'usr-jordan', 'usr-sam', 'In progress', 'High', '2026-09-14', '["tooling", "dx"]'::jsonb, 1),
-          ('tsk-105', 'org-2', 'Prepare workshop on Flutter widget architecture', 'Draft 45-minute interactive session on declarative state management and testing.', 'usr-jordan', 'usr-alex', 'Blocked', 'Medium', '2026-09-30', '["education", "flutter"]'::jsonb, 1)
+        INSERT INTO tasks (id, organization_id, project_id, title, description, creator_id, assignee_id, status, blocked, priority, due_date, labels, version) VALUES
+          ('tsk-101', 'org-1', 'prj-aq-core', 'Design responsive navigation rail', 'Implement responsive drawer behavior for screens under 768px with full keyboard access.', 'usr-len', 'usr-alex', 'In review', FALSE, 'High', '2026-09-25', '["frontend", "accessibility"]'::jsonb, 1),
+          ('tsk-102', 'org-1', 'prj-aq-core', 'Audit color contrast ratios for light mode', 'Ensure WCAG AA compliance (4.5:1 for normal text, 3:1 for large text and controls).', 'usr-alex', 'usr-alex', 'Done', FALSE, 'Medium', '2026-09-15', '["design", "wcag"]'::jsonb, 1),
+          ('tsk-103', 'org-1', 'prj-aq-core', 'Review database indexes for membership queries', 'Add indexes on organization_id and user_id to ensure sub-50ms query latency.', 'usr-len', 'usr-sam', 'To do', FALSE, 'Low', '2026-09-12', '["backend", "performance"]'::jsonb, 1),
+          ('tsk-104', 'org-2', 'prj-dg-platform', 'Setup automated linting and formatting pipeline', 'Configure ESLint, Prettier, and Flutter analyze scripts across both codebases.', 'usr-jordan', 'usr-sam', 'In progress', FALSE, 'High', '2026-09-14', '["tooling", "dx"]'::jsonb, 1),
+          ('tsk-105', 'org-2', 'prj-dg-workshops', 'Prepare workshop on Flutter widget architecture', 'Draft 45-minute interactive session on declarative state management and testing.', 'usr-jordan', 'usr-alex', 'In progress', TRUE, 'Medium', '2026-09-30', '["education", "flutter"]'::jsonb, 1)
         ON CONFLICT (id) DO UPDATE SET
           title = EXCLUDED.title,
           status = EXCLUDED.status,
+          blocked = EXCLUDED.blocked,
           priority = EXCLUDED.priority,
           due_date = EXCLUDED.due_date;
       `);

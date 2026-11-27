@@ -10,9 +10,42 @@ import {
   deleteComment,
   getTaskActivity,
 } from '../tasks/service.js';
+import { listProjects, createProject } from '../projects/service.js';
 
 export async function taskRoutes(fastify, options) {
   const pool = options.pool || null;
+
+  const orgParams = {
+    type: 'object',
+    required: ['orgId'],
+    properties: { orgId: { type: 'string' } },
+  };
+
+  // GET /api/organizations/:orgId/projects
+  fastify.get('/organizations/:orgId/projects', {
+    preHandler: [fastify.authenticate],
+    schema: { params: orgParams },
+  }, async (request) => listProjects(request.params.orgId, request.user, pool));
+
+  // POST /api/organizations/:orgId/projects
+  fastify.post('/organizations/:orgId/projects', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      params: orgParams,
+      body: {
+        type: 'object',
+        required: ['name', 'key'],
+        properties: {
+          name: { type: 'string', minLength: 1, maxLength: 80 },
+          key: { type: 'string', minLength: 2, maxLength: 5 },
+        },
+      },
+    },
+  }, async (request, reply) => {
+    const project = await createProject(request.params.orgId, request.body, request.user, pool);
+    reply.code(201);
+    return project;
+  });
 
   // GET /api/organizations/:orgId/tasks
   fastify.get('/organizations/:orgId/tasks', {
@@ -31,6 +64,8 @@ export async function taskRoutes(fastify, options) {
           priority: { type: 'string' },
           assignee: { type: 'string' },
           label: { type: 'string' },
+          project: { type: 'string' },
+          blocked: { type: 'string' },
           overdue: { type: 'string' },
           archived: { type: 'string' },
           page: { type: 'string' },
@@ -74,8 +109,10 @@ export async function taskRoutes(fastify, options) {
         properties: {
           title: { type: 'string', minLength: 1, maxLength: 200 },
           description: { type: 'string' },
+          projectId: { type: ['string', 'null'] },
           assigneeId: { type: ['string', 'null'] },
-          status: { type: 'string', enum: ['Backlog', 'In progress', 'Blocked', 'Done'] },
+          status: { type: 'string', enum: ['To do', 'In progress', 'In review', 'Done', 'Backlog', 'Blocked'] },
+          blocked: { type: 'boolean' },
           priority: { type: 'string', enum: ['Low', 'Medium', 'High'] },
           dueDate: { type: ['string', 'null'] },
           labels: { type: 'array', items: { type: 'string' } },
@@ -104,7 +141,8 @@ export async function taskRoutes(fastify, options) {
           title: { type: 'string', minLength: 1, maxLength: 200 },
           description: { type: 'string' },
           assigneeId: { type: ['string', 'null'] },
-          status: { type: 'string', enum: ['Backlog', 'In progress', 'Blocked', 'Done'] },
+          status: { type: 'string', enum: ['To do', 'In progress', 'In review', 'Done', 'Backlog', 'Blocked'] },
+          blocked: { type: 'boolean' },
           priority: { type: 'string', enum: ['Low', 'Medium', 'High'] },
           dueDate: { type: ['string', 'null'] },
           labels: { type: 'array', items: { type: 'string' } },

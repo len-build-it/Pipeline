@@ -639,15 +639,16 @@ void main() {
   });
 
   group('Finance as a secondary destination', () {
-    testWidgets('the bottom bar keeps four destinations and Finance opens from a labeled entry', (tester) async {
+    testWidgets('the bottom bar has five destinations and Finance opens from More', (tester) async {
       usePhoneScreen(tester);
       await tester.pumpWidget(TeamManagerApp(initialRepo: SyntheticDataRepository()));
       await tester.pumpAndSettle();
 
-      expect(find.byType(NavigationDestination), findsNWidgets(4));
-      expect(find.text('Finance: budgets and expenses'), findsOneWidget);
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
 
-      await tester.tap(find.byKey(const Key('btn-open-finance')));
+      await tester.tap(find.byIcon(Icons.more_horiz));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('more-finance')));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, 'Finance'), findsOneWidget);
 

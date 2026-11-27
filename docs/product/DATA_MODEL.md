@@ -1,9 +1,9 @@
 # Shared data model: Configurable Team Manager
 
 Created: 2026-09-16T21:15:03+08:00
-Updated: 2026-10-03T22:31:00+08:00
-Revision: 3
-Status: Approved
+Updated: 2026-11-27T23:50:00+08:00
+Revision: 4
+Status: Approved by Len in chat on 2026-11-27T23:42:13+08:00 with FEAT-008 revision 1
 
 ## Entities and ownership
 
@@ -13,7 +13,8 @@ Status: Approved
 | Organization | id, name, status, created at | Top-level team scope; records are configured data and clients support any count. |
 | Membership | user id, organization id, role, status, joined at | Connects users to organizations; unique per user and organization. |
 | Invitation | id, email, organization id, role, token digest, expires at, status | Single-use pending record that becomes a membership when accepted. |
-| Task | id, organization id, title, description, creator, assignee, status, priority, due date, labels, timestamps | Organization-owned work item; completion preserves history. |
+| Project | id, organization id, name, key, next task number, creator, timestamps | Organization-owned container for tasks; every organization has at least one project, and the key is unique within its organization. |
+| Task | id, organization id, project id, task number, title, description, creator, assignee, status, blocked flag, priority, due date, labels, timestamps | Project-owned work item shown with the key `<PROJECTKEY>-<number>`; completion preserves history. |
 | Task comment | id, task id, author, body, created at | Task-owned discussion entry; editable only by its author or an authorized lead. |
 | Announcement | id, author, title, body, publication status, target organizations, published at, timestamps | Draft or published message; publication preserves the displayed content. |
 | Activity event | id, organization id, actor, entity type, entity id, action, metadata, created at | Append-only management history for important changes. |
@@ -27,7 +28,9 @@ The owner role is represented by a global owner permission in the account or dep
 
 Organization leads and members are represented by membership roles.
 
-Tasks have statuses Backlog, In progress, Blocked, and Done.
+Tasks have statuses To do, In progress, In review, and Done, plus an independent Blocked flag.
+
+Requests that send the retired values Backlog or Blocked are stored as To do, or as In progress with the Blocked flag set.
 
 Tasks have priorities Low, Medium, and High.
 
@@ -79,14 +82,14 @@ These policies resolve earlier open questions and require approval as part of th
 | Organization notes | Notes belong to a membership and are visible and editable only to Owner and that organization's Leads; member-facing responses omit them. |
 | Membership removal | Deactivation immediately removes that organization's online access and clears assignment on its open tasks, atomically recording the changes; completed tasks and historical authors remain intact. |
 | Owner safety | Membership screens cannot remove or demote the global owner; ownership transfer is outside this release. |
-| Task editing | Owner and authorized Leads edit task fields and archive tasks; an active assigned Member can change only status, while any active organization member can comment. |
+| Task editing | Owner and authorized Leads edit task fields and archive tasks; an active assigned Member can change only status and the Blocked flag, while any active organization member can comment. |
 | Comment policy | Authors can edit or remove their comments while membership is active; Owner and authorized Leads can remove inappropriate comments but cannot rewrite another author's words. |
 | Announcement lifecycle | Owner or a Lead authorized for every target organization can manage a draft, publish it, or archive it; published text and targets are immutable. |
 | Archived content | Tasks and announcements disappear from default lists but remain readable to authorized users through an Archived filter; archived records are read-only and cannot be restored in the MVP. |
 | Retention | No automatic deletion of memberships, archived records, or activity history in the MVP; permanent erasure policy is a production release decision. |
 | Search | Members support name or email search; tasks and announcements support case-insensitive title search within permitted scope. |
 | Dates | Store event timestamps in UTC; show dates in Asia/Manila and interpret date-only task deadlines as the end of that day in Asia/Manila. |
-| Task defaults | New tasks start in Backlog with Medium priority; assignee, description, due date, and labels are optional. |
+| Task defaults | New tasks start in To do, unblocked, with Medium priority in the chosen project, or the organization's first project when none is chosen; assignee, description, due date, and labels are optional. |
 | Metrics | Open means non-archived and not Done; overdue means open with a due date before today's Manila date; recent announcements means published and not archived within seven Manila calendar days including today. |
 | Combined overview | Count distinct active users, tasks, and announcements across the selected configured organizations; single-organization counts are scoped to that organization. |
 | Currency | The first finance release records and calculates PHP only; represent amounts as integer centavos in storage and decimal strings at API boundaries. |
@@ -136,3 +139,5 @@ Write requests use an updated_at precondition on edits; stale edits return a con
 Production retention and erasure decisions remain outside local implementation completion.
 
 Revision 3 was approved by Len in chat on 2026-10-03T22:31:00+08:00: "Yes I approve of the revisions".
+
+Revision 4 adds Project, task keys, the To do, In progress, In review, and Done statuses, and the Blocked flag for [FEAT-008](../features/FEAT-008-projects-workflow.md); Len approved these decisions in chat on 2026-11-27T23:42:13+08:00: "yes b2 is approved, yes to all, straight to main, yes will leave it on".

@@ -210,8 +210,31 @@ export async function organizationRoutes(fastify, options) {
       }));
     }
 
+    // Personal work: the caller's own open tasks in the selected scope, overdue first, then by due date.
+    const myTasksRes = await q(
+      `SELECT t.id, t.organization_id AS "orgId", t.project_id AS "projectId", p.name AS "projectName",
+              p.key AS "projectKey", t.number, t.title, t.status, t.blocked, t.priority,
+              TO_CHAR(t.due_date, 'YYYY-MM-DD') AS "dueDate"
+       FROM tasks t
+       JOIN projects p ON p.id = t.project_id
+       JOIN organizations o ON o.id = t.organization_id AND o.status = 'active'
+       WHERE t.assignee_id = $1 AND t.status <> 'Done' AND t.archived_at IS NULL
+         AND ($2 = 'all' OR t.organization_id = $2)
+         AND EXISTS (
+           SELECT 1 FROM memberships m
+           WHERE m.user_id = $1 AND m.organization_id = t.organization_id AND m.status = 'active'
+         )
+       ORDER BY t.due_date IS NULL, t.due_date ASC, t.created_at ASC
+       LIMIT 50`,
+      [user.id, scope]
+    );
+    const myTasks = myTasksRes.rows.map(r => ({ ...r, key: `${r.projectKey}-${r.number}` }));
+    const todayRes = await q(`SELECT TO_CHAR((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date, 'YYYY-MM-DD') AS today`);
+
     return {
       scope,
+      today: todayRes.rows[0].today,
+      myTasks,
       metrics: {
         activeMembers: activeMembersCount,
         openTasks: openTasksCount,

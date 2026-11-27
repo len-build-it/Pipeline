@@ -302,9 +302,13 @@ void main() {
       ]);
       await tester.pumpWidget(MaterialApp(home: HomeShell(repo: repo)));
 
-      await tester.tap(find.byIcon(Icons.people_outline));
+      await tester.tap(find.byIcon(Icons.more_horiz));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('more-members')));
       await tester.pumpAndSettle();
       expect(find.text('Protected member'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.check_box_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Protected task'), findsOneWidget);
@@ -327,7 +331,7 @@ void main() {
         ['org-2'],
       ]);
 
-      for (final icon in [Icons.people_outline, Icons.check_box_outlined, Icons.campaign_outlined]) {
+      for (final icon in [Icons.more_horiz, Icons.check_box_outlined, Icons.campaign_outlined]) {
         await tester.tap(find.byIcon(icon));
         await tester.pump();
         expect(find.text('Protected member'), findsNothing);
@@ -364,7 +368,7 @@ void main() {
         cacheService: SecureCacheService(storageAdapter: storage),
       );
       await tester.pumpWidget(MaterialApp(home: HomeShell(repo: repo)));
-      expect(find.text('Actionable Tasks'), findsOneWidget);
+      expect(find.byKey(const Key('for-you-headline')), findsOneWidget);
 
       revoked = true;
       await repo.refreshCurrentScope();
@@ -373,7 +377,7 @@ void main() {
       expect(repo.requiresSignIn, isTrue);
       expect(find.text('Your session expired. Sign in again to continue.'), findsOneWidget);
       expect(find.byKey(const Key('btn-session-sign-in')), findsOneWidget);
-      expect(find.text('Actionable Tasks'), findsNothing);
+      expect(find.byKey(const Key('for-you-headline')), findsNothing);
       expect(find.text('Sign In to Account'), findsNothing);
     });
   });

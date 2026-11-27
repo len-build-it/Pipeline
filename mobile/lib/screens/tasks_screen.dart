@@ -3,11 +3,16 @@ import '../data/synthetic_data.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/adaptive_action_fab.dart';
+import '../widgets/studio.dart';
+import '../data/app_repository.dart';
 
 class TasksScreen extends StatefulWidget {
   final SyntheticDataRepository repo;
 
-  const TasksScreen({super.key, required this.repo});
+  /// True for the My tasks destination: only work assigned to the signed-in person.
+  final bool mineOnly;
+
+  const TasksScreen({super.key, required this.repo, this.mineOnly = false});
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -20,13 +25,16 @@ class _TasksScreenState extends State<TasksScreen> {
   bool _overdueOnly = false;
   bool _showArchived = false;
 
-  final todayManila = '2026-09-16';
+  String get todayManila => manilaDay(0);
 
   @override
   Widget build(BuildContext context) {
     final isLead = widget.repo.isLeadInScope(widget.repo.currentScope);
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     var tasks = widget.repo.getScopedTasks(includeArchived: _showArchived);
+    if (widget.mineOnly) {
+      tasks = tasks.where((t) => t.assignee == widget.repo.currentUser.id).toList();
+    }
 
     if (_search.trim().isNotEmpty) {
       final q = _search.trim().toLowerCase();
@@ -36,7 +44,9 @@ class _TasksScreenState extends State<TasksScreen> {
     }
 
     if (_statusFilter != 'all') {
-      tasks = tasks.where((t) => t.status.toLowerCase() == _statusFilter.toLowerCase()).toList();
+      tasks = _statusFilter == 'Blocked'
+          ? tasks.where((t) => t.blocked).toList()
+          : tasks.where((t) => workflowStatus(t.status) == _statusFilter).toList();
     }
 
     if (_priorityFilter != 'all') {
@@ -44,9 +54,7 @@ class _TasksScreenState extends State<TasksScreen> {
     }
 
     if (_overdueOnly) {
-      tasks = tasks.where((t) =>
-        t.status != 'Done' && t.dueDate != null && t.dueDate!.compareTo(todayManila) < 0
-      ).toList();
+      tasks = tasks.where((t) => isLate(t, todayManila)).toList();
     }
 
     return Scaffold(
@@ -55,7 +63,7 @@ class _TasksScreenState extends State<TasksScreen> {
           : widget.repo.currentScope == 'all'
               ? AppColors.backgroundCombined
               : AppColors.background,
-      floatingActionButton: isLead && !_showArchived
+      floatingActionButton: isLead && !_showArchived && !widget.mineOnly
           ? AdaptiveActionFab(
               heroTag: 'fab-tasks',
               buttonKey: const Key('btn-fab-task'),
@@ -73,47 +81,54 @@ class _TasksScreenState extends State<TasksScreen> {
           Container(
             color: AppColors.surface,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(
-              children: [
-                TextField(
-                  decoration: const InputDecoration(
-                    hintText: 'Search tasks by title...',
-                    prefixIcon: Icon(Icons.search, size: 20),
-                    isDense: true,
+            // Large text on a short phone: the filters scroll instead of
+            // pushing the task list off screen.
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.3,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  TextField(
+                    decoration: const InputDecoration(
+                      hintText: 'Search tasks by title...',
+                      prefixIcon: Icon(Icons.search, size: 20),
+                      isDense: true,
+                    ),
+                    onChanged: (val) => setState(() => _search = val),
                   ),
-                  onChanged: (val) => setState(() => _search = val),
-                ),
-                const SizedBox(height: 8),
-                if (largeText) ...[
-                  _statusFilterField(),
                   const SizedBox(height: 8),
-                  _priorityFilterField(),
-                ] else
-                  Row(
+                  if (largeText) ...[
+                    _statusFilterField(),
+                    const SizedBox(height: 8),
+                    _priorityFilterField(),
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(child: _statusFilterField()),
+                        const SizedBox(width: 8),
+                        Expanded(child: _priorityFilterField()),
+                      ],
+                    ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
-                      Expanded(child: _statusFilterField()),
-                      const SizedBox(width: 8),
-                      Expanded(child: _priorityFilterField()),
+                      FilterChip(
+                        label: const Text('Late only', style: TextStyle(fontSize: 12)),
+                        selected: _overdueOnly,
+                        onSelected: (val) => setState(() => _overdueOnly = val),
+                      ),
+                      FilterChip(
+                        label: const Text('Show archived', style: TextStyle(fontSize: 12)),
+                        selected: _showArchived,
+                        onSelected: (val) => setState(() => _showArchived = val),
+                      ),
                     ],
                   ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    FilterChip(
-                      label: const Text('Overdue only', style: TextStyle(fontSize: 12)),
-                      selected: _overdueOnly,
-                      onSelected: (val) => setState(() => _overdueOnly = val),
-                    ),
-                    FilterChip(
-                      label: const Text('Show archived', style: TextStyle(fontSize: 12)),
-                      selected: _showArchived,
-                      onSelected: (val) => setState(() => _showArchived = val),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
 
@@ -150,78 +165,15 @@ class _TasksScreenState extends State<TasksScreen> {
                       ),
                     ),
                   )
-                : ListView.separated(
-                    padding: EdgeInsets.fromLTRB(16, 16, 16, isLead && !_showArchived ? 104 : 16),
-                    itemCount: tasks.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final t = tasks[index];
-                      final isOverdue = !t.archived && t.status != 'Done' && t.dueDate != null && t.dueDate!.compareTo(todayManila) < 0;
-
-                      return Card(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => TaskDetailScreen(repo: widget.repo, task: t),
-                              ),
-                            );
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [_buildStatusBadge(t.status), _buildPriorityTag(t.priority)],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  t.title,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 16,
-                                    decoration: t.archived ? TextDecoration.lineThrough : null,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(
-                                      widget.repo.orgName(t.orgId),
-                                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                                    ),
-                                    const Text(' | ', style: TextStyle(color: AppColors.textMuted)),
-                                    Text(
-                                      t.assigneeName,
-                                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                                    ),
-                                    if (t.dueDate != null) ...[
-                                      const Text(' • ', style: TextStyle(color: AppColors.textMuted)),
-                                      Text(
-                                        t.dueDate!,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: isOverdue ? FontWeight.w700 : FontWeight.normal,
-                                          color: isOverdue ? AppColors.danger : AppColors.textMuted,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                : ListView(
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, isLead && !_showArchived ? 104 : 16),
+                    children: [
+                      for (final status in taskStatuses)
+                        if (tasks.any((t) => workflowStatus(t.status) == status)) ...[
+                          StatusBand(status: status, count: tasks.where((t) => workflowStatus(t.status) == status).length),
+                          for (final t in tasks.where((t) => workflowStatus(t.status) == status)) _taskRow(context, t),
+                        ],
+                    ],
                   ),
           ),
         ],
@@ -229,51 +181,55 @@ class _TasksScreenState extends State<TasksScreen> {
     );
   }
 
-  Widget _buildStatusBadge(String status) {
-    Color bg = AppColors.border;
-    Color fg = AppColors.text;
-    switch (status) {
-      case 'In progress':
-        bg = AppColors.infoBg;
-        fg = AppColors.info;
-        break;
-      case 'Blocked':
-        bg = AppColors.dangerBg;
-        fg = AppColors.danger;
-        break;
-      case 'Done':
-        bg = AppColors.successBg;
-        fg = AppColors.success;
-        break;
-      default:
-        bg = const Color(0xFFE2E8F0);
-        fg = const Color(0xFF334155);
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Text(
-        status,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: fg),
+  Widget _taskRow(BuildContext context, TaskItem t) {
+    final late = isLate(t, todayManila);
+    return Semantics(
+      button: true,
+      label: '${t.displayKey}, ${t.title}, ${workflowStatus(t.status)}${t.blocked ? ', blocked' : ''}, ${dueLabel(t, todayManila)}',
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('task-row-${t.id}'),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => TaskDetailScreen(repo: widget.repo, task: t)),
+          ).then((_) => setState(() {}));
+        },
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.divider))),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  KeyTag(t.displayKey),
+                  if (t.blocked) const BlockedTag(),
+                  Container(
+                    padding: late ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2) : EdgeInsets.zero,
+                    decoration: late ? BoxDecoration(color: AppColors.dangerBg, borderRadius: BorderRadius.circular(8)) : null,
+                    child: Text(
+                      dueLabel(t, todayManila),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: late ? AppColors.danger : AppColors.neutral),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                t.title,
+                style: TextStyle(fontWeight: FontWeight.w600, decoration: t.archived ? TextDecoration.lineThrough : null),
+              ),
+              const SizedBox(height: 2),
+              Text('${widget.repo.orgName(t.orgId)} · ${t.assigneeName}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+            ],
+          ),
+        ),
       ),
-    );
-  }
-
-  Widget _buildPriorityTag(String priority) {
-    final bg = priority == 'High'
-        ? AppColors.dangerBg
-        : priority == 'Medium'
-            ? AppColors.warningBg
-            : AppColors.neutralBg;
-    final fg = priority == 'High'
-        ? AppColors.danger
-        : priority == 'Medium'
-            ? AppColors.warning
-            : AppColors.neutral;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Text(priority, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
     );
   }
 
@@ -284,10 +240,11 @@ class _TasksScreenState extends State<TasksScreen> {
     decoration: const InputDecoration(labelText: 'Status'),
     items: const [
       DropdownMenuItem(value: 'all', child: Text('All statuses')),
-      DropdownMenuItem(value: 'Backlog', child: Text('Backlog')),
+      DropdownMenuItem(value: 'To do', child: Text('To do')),
       DropdownMenuItem(value: 'In progress', child: Text('In progress')),
-      DropdownMenuItem(value: 'Blocked', child: Text('Blocked')),
+      DropdownMenuItem(value: 'In review', child: Text('In review')),
       DropdownMenuItem(value: 'Done', child: Text('Done')),
+      DropdownMenuItem(value: 'Blocked', child: Text('Blocked')),
     ],
     onChanged: (val) {
       if (val != null) setState(() => _statusFilter = val);
@@ -396,7 +353,7 @@ class _TasksScreenState extends State<TasksScreen> {
                   );
                   Navigator.pop(dialogCtx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Task created successfully in Backlog.')),
+                    const SnackBar(content: Text('Task created successfully in To do.')),
                   );
                   setState(() {});
                 }
@@ -466,15 +423,27 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 ),
               ),
 
+            Row(
+              children: [
+                KeyTag(widget.task.displayKey),
+                const SizedBox(width: 8),
+                if (widget.task.blocked) const BlockedTag(),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    widget.repo.orgName(widget.task.orgId),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
             Text(
               widget.task.title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontFamily: AppFonts.display, fontSize: 24, fontWeight: FontWeight.w800, height: 1.15),
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${widget.repo.orgName(widget.task.orgId)} • ${widget.task.id}',
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-            ),
+            const SizedBox(height: 14),
+            WorkflowTrack(status: widget.task.status),
             const SizedBox(height: 16),
 
             // Details card
@@ -483,13 +452,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    _buildRow('Status', widget.task.status),
+                    _buildRow('Status', workflowStatus(widget.task.status)),
                     const Divider(height: 20),
                     _buildRow('Priority', widget.task.priority),
                     const Divider(height: 20),
                     _buildRow('Assignee', widget.task.assigneeName),
                     const Divider(height: 20),
-                    _buildRow('Due Date', widget.task.dueDate ?? 'None'),
+                    _buildRow('Due date', dueLabel(widget.task, manilaDay(0))),
                   ],
                 ),
               ),
@@ -544,12 +513,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              initialValue: widget.task.status,
-                              items: const [
-                                DropdownMenuItem(value: 'Backlog', child: Text('Backlog')),
-                                DropdownMenuItem(value: 'In progress', child: Text('In progress')),
-                                DropdownMenuItem(value: 'Blocked', child: Text('Blocked')),
-                                DropdownMenuItem(value: 'Done', child: Text('Done')),
+                              initialValue: workflowStatus(widget.task.status),
+                              items: [
+                                for (final status in taskStatuses)
+                                  DropdownMenuItem(value: status, child: Text(status)),
                               ],
                               onChanged: (val) {
                                 if (val != null) {
@@ -574,15 +541,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
             const SizedBox(height: 16),
 
-            // Conflict simulation button
-            OutlinedButton(
+            // Demo-only conflict check (UI-REQ-014): never shown in a real signed-in session.
+            if (widget.repo is! AppRepository) OutlinedButton(
               key: const Key('btn-conflict-sim'),
               onPressed: () {
                 setState(() {
                   _conflictSimulated = true;
                 });
               },
-              child: const Text('Simulate Edit Conflict'),
+              child: const Text('Simulate edit conflict (demo)'),
             ),
 
             const SizedBox(height: 24),

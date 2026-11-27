@@ -1,68 +1,77 @@
 /**
  * Members view module
- * Requirements: FEAT-002/REQ-001 through REQ-009; PROD-005/UI-REQ-001 through 007
+ * Requirements: FEAT-002/REQ-001 through REQ-009; PROD-005 revision 5 Members; UI-REQ-001 through UI-REQ-007
  */
 
 import { escapeHtml, orgLabel } from '../format.js';
+import { todayIso, addDays, daysBetween, monthDay, workflowStatus, isLate, taskKey, projectColor, avatar, inkOn, workspaceTag, PROJECT_COLORS } from '../studio.js';
 
 export function renderMembers(container, state, actions) {
   const { currentUser, currentScope } = state;
   const isOwner = currentUser.isGlobalOwner;
   const userMembership = currentUser.memberships.find(m => m.orgId === currentScope);
-  const isLead = isOwner || (userMembership && userMembership.role === 'Lead');
+  const isLead = isOwner || (userMembership && (userMembership.role === 'Lead' || userMembership.role === 'Owner'));
+  const today = todayIso(state);
+  const stripStart = addDays(today, -4);
+  const STRIP_DAYS = 14;
+  const ROLE_RANK = { Owner: 3, Lead: 2, Member: 1 };
 
-  // Filter state
   let searchQuery = '';
   let roleFilter = 'all';
   let statusFilter = 'all';
 
   function getScopedMembers() {
-    let list = state.members;
-    if (currentScope !== 'all') {
-      list = list.filter(m => m.orgId === currentScope);
-    } else if (!isOwner) {
-      const allowed = currentUser.memberships.map(m => m.orgId);
-      list = list.filter(m => allowed.includes(m.orgId));
-    }
-
-    return list;
+    if (currentScope !== 'all') return state.members.filter(m => m.orgId === currentScope);
+    if (isOwner) return state.members;
+    const allowed = currentUser.memberships.map(m => m.orgId);
+    return state.members.filter(m => allowed.includes(m.orgId));
   }
 
-  function getFilteredMembers() {
-    let list = getScopedMembers();
+  /** One entry per person, with every membership they hold in the scope (PROD-005 revision 5 Members). */
+  function getPeople() {
+    const byUser = new Map();
+    for (const m of getScopedMembers()) {
+      const person = byUser.get(m.userId) || { userId: m.userId, displayName: m.displayName, email: m.email, avatarColor: m.avatarColor, memberships: [] };
+      person.memberships.push(m);
+      byUser.set(m.userId, person);
+    }
+    return [...byUser.values()].map(person => {
+      const top = [...person.memberships].sort((a, b) => (ROLE_RANK[b.role] || 0) - (ROLE_RANK[a.role] || 0))[0];
+      const orgIds = person.memberships.map(m => m.orgId);
+      const work = state.tasks.filter(t => t.assignee === person.userId && !t.archived && workflowStatus(t.status) !== 'Done' && orgIds.includes(t.orgId));
+      return {
+        ...person,
+        role: top.role,
+        status: person.memberships.some(m => m.status === 'active') ? 'active' : person.memberships[0].status,
+        primaryMembershipId: top.id,
+        skills: [...new Set(person.memberships.flatMap(m => m.skills || []))],
+        work,
+        late: work.filter(t => isLate(t, today)).length,
+      };
+    }).sort((a, b) => (ROLE_RANK[b.role] || 0) - (ROLE_RANK[a.role] || 0) || a.displayName.localeCompare(b.displayName));
+  }
 
+  function getFilteredPeople() {
+    let list = getPeople();
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
-      list = list.filter(m => m.displayName.toLowerCase().includes(q) || m.email.toLowerCase().includes(q));
+      list = list.filter(p => p.displayName.toLowerCase().includes(q) || p.email.toLowerCase().includes(q) || p.skills.some(s => s.toLowerCase().includes(q)));
     }
-
-    if (roleFilter !== 'all') {
-      list = list.filter(m => m.role.toLowerCase() === roleFilter.toLowerCase());
-    }
-
-    if (statusFilter !== 'all') {
-      list = list.filter(m => m.status.toLowerCase() === statusFilter.toLowerCase());
-    }
-
+    if (roleFilter !== 'all') list = list.filter(p => p.memberships.some(m => m.role === roleFilter));
+    if (statusFilter !== 'all') list = list.filter(p => p.memberships.some(m => m.status === statusFilter));
     return list;
   }
 
   function renderActiveFilters() {
     const chips = [];
-    if (roleFilter !== 'all') {
-      chips.push(`<span class="active-filter-chip">Role: ${escapeHtml(roleFilter)}<button type="button" data-clear-filter="role" aria-label="Remove role filter">&times;</button></span>`);
-    }
-    if (statusFilter !== 'all') {
-      const label = statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1);
-      chips.push(`<span class="active-filter-chip">Status: ${escapeHtml(label)}<button type="button" data-clear-filter="status" aria-label="Remove status filter">&times;</button></span>`);
-    }
+    if (roleFilter !== 'all') chips.push(`<span class="active-filter-chip">Role: ${escapeHtml(roleFilter)}<button type="button" data-clear-filter="role" aria-label="Remove role filter">&times;</button></span>`);
+    if (statusFilter !== 'all') chips.push(`<span class="active-filter-chip">Status: ${escapeHtml(statusFilter)}<button type="button" data-clear-filter="status" aria-label="Remove status filter">&times;</button></span>`);
     container.querySelector('#member-active-filters').innerHTML = chips.join('');
   }
 
   function resetFilters() {
     searchQuery = '';
-    roleFilter = 'all';
-    statusFilter = 'all';
+    roleFilter = statusFilter = 'all';
     container.querySelector('#member-search').value = '';
     container.querySelector('#member-role-filter').value = 'all';
     container.querySelector('#member-status-filter').value = 'all';
@@ -71,139 +80,96 @@ export function renderMembers(container, state, actions) {
     renderList();
   }
 
-  function renderList() {
-    const list = getFilteredMembers();
-    const tableContainer = container.querySelector('#members-list-container');
-    if (!tableContainer) return;
+  function stripHtml(person) {
+    const cell = 30;
+    const pastWidth = daysBetween(stripStart, today) * cell;
+    const pins = person.work
+      .filter(t => t.dueDate)
+      .map(t => ({ t, day: Math.max(0, Math.min(STRIP_DAYS - 1, daysBetween(stripStart, t.dueDate))) }))
+      .map(({ t, day }) => `<span aria-hidden="true" title="${escapeHtml(taskKey(state, t))} ${escapeHtml(t.title)}" style="position:absolute;top:9px;left:${day * cell + cell / 2 - 9}px;width:12px;height:12px;border-radius:50%;border:3px solid ${isLate(t, today) ? '#F7E3DC' : '#1B1D3A'};background:${projectColor(state, t.projectId)}"></span>`)
+      .join('');
+    return `
+      <span class="people-strip" role="img" aria-label="${person.work.length} open tasks, ${person.late} late">
+        <span aria-hidden="true" style="position:absolute;left:0;top:8px;width:${pastWidth}px;height:20px;border-radius:10px 0 0 10px;background:var(--hatch)"></span>
+        <span aria-hidden="true" style="position:absolute;left:${pastWidth}px;top:8px;width:${STRIP_DAYS * cell - pastWidth}px;height:20px;border-radius:0 10px 10px 0;background:var(--ink)"></span>
+        <span aria-hidden="true" style="position:absolute;left:${pastWidth + cell / 2 - 1}px;top:0;width:3px;height:36px;background:var(--today)"></span>
+        ${pins}
+      </span>`;
+  }
 
+  function renderList() {
+    const list = getFilteredPeople();
+    const target = container.querySelector('#members-list-container');
+    if (!target) return;
     renderActiveFilters();
 
     if (list.length === 0) {
-      tableContainer.innerHTML = `
+      target.innerHTML = `
         <div class="state-box">
-          <p class="state-box-title">No members found</p>
-          <p class="state-box-desc">Try adjusting your search terms or filters.</p>
+          <p class="state-box-title">No people found</p>
+          <p class="state-box-desc">Try other search words or clear the filters.</p>
           <button class="btn btn-secondary btn-sm" id="btn-clear-member-filters">Clear filters</button>
-        </div>
-      `;
-      tableContainer.querySelector('#btn-clear-member-filters')?.addEventListener('click', resetFilters);
+        </div>`;
+      target.querySelector('#btn-clear-member-filters')?.addEventListener('click', resetFilters);
       return;
     }
 
-    tableContainer.innerHTML = `
-      <p class="page-result-count" id="member-results-count" aria-live="polite">${list.length} ${list.length === 1 ? 'membership' : 'memberships'}</p>
-      <div class="table-responsive record-table-view">
-        <table class="data-table" aria-label="Organization members directory">
-          <thead>
-            <tr>
-              <th scope="col">Member</th>
-              <th scope="col">Organization</th>
-              <th scope="col">Role</th>
-              <th scope="col">Status</th>
-              <th scope="col">Skills & Interests</th>
-              <th scope="col">Joined</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${list.map(m => `
-              <tr>
-                <td>
-                  <div style="display:flex; align-items:center; gap:var(--spacing-3);">
-                    <div class="avatar-badge" style="background-color: ${m.avatarColor || '#0F766E'};">
-                      ${escapeHtml(m.displayName.slice(0, 2).toUpperCase())}
-                    </div>
-                    <div>
-                      <button type="button" class="record-title-link btn-member-detail" data-member-id="${escapeHtml(m.id)}">${escapeHtml(m.displayName)}</button>
-                      <div style="font-size:0.75rem; color:var(--color-text-muted);">${escapeHtml(m.email)}</div>
-                    </div>
-                  </div>
-                </td>
-                <td>${escapeHtml(orgLabel(state, m.orgId))}</td>
-                <td><span class="badge badge-${m.role.toLowerCase()}">${m.role}</span></td>
-                <td><span class="badge badge-${m.status.toLowerCase()}">${m.status}</span></td>
-                <td>
-                  <div class="member-skill-list" style="max-width:260px;">
-                    ${(m.skills || []).map(s => `<span class="badge">${escapeHtml(s)}</span>`).join('')}
-                    ${(m.interests || []).map(i => `<span class="badge badge-medium">${escapeHtml(i)}</span>`).join('')}
-                  </div>
-                </td>
-                <td>${m.joinedAt ? m.joinedAt.slice(0, 10) : 'Pending'}</td>
-                <td>
-                  <button class="btn btn-secondary btn-sm btn-member-detail" data-member-id="${m.id}">Details</button>
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
+    const dayLabels = Array.from({ length: STRIP_DAYS }, (_, i) => {
+      const iso = addDays(stripStart, i);
+      return `<span style="width:30px;text-align:center;${iso === today ? 'font-weight:800;color:var(--ink)' : ''}">${monthDay(iso).day}</span>`;
+    }).join('');
+
+    target.innerHTML = `
+      <p class="page-result-count" id="member-results-count" aria-live="polite">${list.length} ${list.length === 1 ? 'person' : 'people'}</p>
+      <div style="overflow-x:auto">
+        <div role="table" aria-label="People and their due work" style="min-width:900px">
+          <div role="row" class="people-row" style="min-height:28px;border-top:0;font-size:0.75rem;color:var(--muted)">
+            <span role="columnheader">Person</span><span role="columnheader">Role</span><span role="columnheader">Workspaces</span>
+            <span role="columnheader" style="display:flex">${dayLabels}</span><span role="columnheader" style="text-align:right">Open</span>
+          </div>
+          ${list.map(p => `
+            <div role="row" class="people-row responsive-record-card" data-person="${escapeHtml(p.userId)}">
+              <span role="cell"><button type="button" class="people-person btn-member-detail" data-member-id="${escapeHtml(p.primaryMembershipId)}">
+                ${avatar(p.displayName, p.avatarColor, 44)}
+                <span><strong>${escapeHtml(p.displayName)}</strong><span>${escapeHtml(p.skills.slice(0, 3).join(', ') || p.email)}</span></span>
+              </button></span>
+              <span role="cell"><span class="role-tag${p.role === 'Owner' ? ' is-owner' : p.role === 'Lead' ? ' is-lead' : ''}">${escapeHtml(p.role)}</span>${p.status !== 'active' ? ` <span class="label-chip">${escapeHtml(p.status)}</span>` : ''}</span>
+              <span role="cell" style="display:flex;gap:5px">${p.memberships.map(m => {
+                const color = PROJECT_COLORS[state.organizations.findIndex(o => o.id === m.orgId) % PROJECT_COLORS.length];
+                return `<span class="space-chip" title="${escapeHtml(orgLabel(state, m.orgId))}, ${escapeHtml(m.role)}" style="background:${color};color:${inkOn(color)}">${workspaceTag(orgLabel(state, m.orgId))}</span>`;
+              }).join('')}</span>
+              <span role="cell">${stripHtml(p)}</span>
+              <span role="cell" class="people-open">${p.work.length}${p.late ? `<small>${p.late} late</small>` : ''}</span>
+            </div>`).join('')}
+        </div>
       </div>
-      <div class="mobile-record-list" aria-label="Organization member records">
-        ${list.map(m => `
-          <article class="responsive-record-card" id="member-card-${escapeHtml(m.id)}">
-            <div class="record-card-chips">
-              <span class="badge badge-${escapeHtml(m.role.toLowerCase())}">${escapeHtml(m.role)}</span>
-              <span class="badge badge-${escapeHtml(m.status.toLowerCase())}">${escapeHtml(m.status)}</span>
-            </div>
-            <button type="button" class="record-title-link btn-member-detail" data-member-id="${escapeHtml(m.id)}">${escapeHtml(m.displayName)}</button>
-            <p class="record-card-subline">${escapeHtml(m.email)} · ${escapeHtml(orgLabel(state, m.orgId))}</p>
-            <div class="record-card-meta">
-              <span>Joined: ${m.joinedAt ? escapeHtml(m.joinedAt.slice(0, 10)) : 'Pending'}</span>
-            </div>
-            <div class="member-skill-list">
-              ${(m.skills || []).map(s => `<span class="badge">${escapeHtml(s)}</span>`).join('')}
-              ${(m.interests || []).map(i => `<span class="badge badge-medium">${escapeHtml(i)}</span>`).join('')}
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm btn-member-detail" data-member-id="${escapeHtml(m.id)}">Details</button>
-          </article>
-        `).join('')}
-      </div>
+      <p class="page-result-count">Pins are open tasks in each project's color; pins on the hatched part are late. Select a person for their profile and memberships.</p>
     `;
 
-    tableContainer.querySelectorAll('.btn-member-detail').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const memberId = e.currentTarget.getAttribute('data-member-id');
-        openMemberDetailModal(memberId, state, actions);
-      });
+    target.querySelectorAll('.btn-member-detail').forEach(btn => {
+      btn.addEventListener('click', (e) => openMemberDetailModal(e.currentTarget.getAttribute('data-member-id'), state, actions));
     });
   }
 
+  const people = getPeople();
+  const openWork = people.reduce((sum, p) => sum + p.work.length, 0);
   container.innerHTML = `
     <header class="page-header">
       <div class="page-title-group">
-        <h1>Members</h1>
-        <p>Organization directory, roles, invitations, and profiles.</p>
+        <h1>${people.length === 1 ? 'One person' : `${people.length} people`}, ${openWork} open task${openWork === 1 ? '' : 's'}</h1>
+        <p>Members of ${currentScope === 'all' ? 'all workspaces' : escapeHtml(orgLabel(state, currentScope))}. Each person appears once, with every workspace they belong to.</p>
       </div>
       <div class="page-actions">
-        ${isLead ? `
-          <button class="btn btn-primary" id="btn-invite-member">Invite member</button>
-        ` : ''}
+        ${isLead ? '<button class="btn btn-primary" id="btn-invite-member">Invite member</button>' : ''}
       </div>
     </header>
 
-    <div class="content-area">
-      <section class="grid-cards page-summary-grid" aria-label="Membership summary">
-        <article class="stat-card stat-card-hero" data-member-metric="total">
-          <div class="stat-card-title">Membership records</div>
-          <div class="stat-card-value">${getScopedMembers().length}</div>
-          <div class="stat-card-sub">In the selected organization scope</div>
-        </article>
-        <article class="stat-card stat-card-support stat-card-support-aqua" data-member-metric="active">
-          <div class="stat-card-title">Active memberships</div>
-          <div class="stat-card-value">${getScopedMembers().filter(m => m.status === 'active').length}</div>
-        </article>
-        <article class="stat-card stat-card-support stat-card-support-lime" data-member-metric="pending">
-          <div class="stat-card-title">Pending invitations</div>
-          <div class="stat-card-value">${getScopedMembers().filter(m => m.status === 'pending').length}</div>
-        </article>
-      </section>
-
-      <section class="page-tools" aria-label="Member search and filters">
-        <div class="search-field">
-          <label for="member-search" class="form-label">Search members</label>
-          <input type="search" id="member-search" class="filter-input" placeholder="Name or email" />
-        </div>
+    <div class="content-area" style="padding-top:0">
+      <section class="project-toolbar" style="padding-left:0" aria-label="Member search and filters">
+        <label for="member-search" class="visually-hidden">Search members</label>
+        <input type="search" id="member-search" class="filter-input" placeholder="Name, email or skill" style="max-width:260px" />
         <details class="filter-disclosure" id="member-filter-disclosure">
-          <summary>Filters<span class="filter-count" id="member-filter-count"></span></summary>
+          <summary>Filter<span class="filter-count" id="member-filter-count"></span></summary>
           <div class="filter-disclosure-content">
             <div class="filter-select-wrap">
               <label for="member-role-filter" class="form-label">Role</label>
@@ -225,13 +191,9 @@ export function renderMembers(container, state, actions) {
             </div>
           </div>
         </details>
+        <div id="member-active-filters" class="active-filter-chips" aria-label="Active member filters" aria-live="polite"></div>
       </section>
-
-      <div id="member-active-filters" class="active-filter-chips" aria-label="Active member filters" aria-live="polite"></div>
-
-      <section class="section-panel">
-        <div id="members-list-container"></div>
-      </section>
+      <div id="members-list-container"></div>
     </div>
   `;
 
@@ -240,48 +202,23 @@ export function renderMembers(container, state, actions) {
     container.querySelector('#member-filter-count').textContent = count ? `${count}` : '';
   }
 
-  // Filter events
-  container.querySelector('#member-search')?.addEventListener('input', (e) => {
-    searchQuery = e.target.value;
-    renderList();
-  });
-
-  container.querySelector('#member-role-filter')?.addEventListener('change', (e) => {
-    roleFilter = e.target.value;
-    updateFilterCount();
-    renderList();
-  });
-
-  container.querySelector('#member-status-filter')?.addEventListener('change', (e) => {
-    statusFilter = e.target.value;
-    updateFilterCount();
-    renderList();
-  });
-
-  container.querySelector('#member-active-filters')?.addEventListener('click', (e) => {
+  container.querySelector('#member-search').addEventListener('input', (e) => { searchQuery = e.target.value; renderList(); });
+  container.querySelector('#member-role-filter').addEventListener('change', (e) => { roleFilter = e.target.value; updateFilterCount(); renderList(); });
+  container.querySelector('#member-status-filter').addEventListener('change', (e) => { statusFilter = e.target.value; updateFilterCount(); renderList(); });
+  container.querySelector('#member-active-filters').addEventListener('click', (e) => {
     const filter = e.target.closest('[data-clear-filter]')?.dataset.clearFilter;
     if (!filter) return;
-    if (filter === 'role') {
-      roleFilter = 'all';
-      container.querySelector('#member-role-filter').value = 'all';
-    } else {
-      statusFilter = 'all';
-      container.querySelector('#member-status-filter').value = 'all';
-    }
+    if (filter === 'role') { roleFilter = 'all'; container.querySelector('#member-role-filter').value = 'all'; }
+    else { statusFilter = 'all'; container.querySelector('#member-status-filter').value = 'all'; }
     updateFilterCount();
     renderList();
   });
-
-  // Invite button
-  if (isLead) {
-    container.querySelector('#btn-invite-member')?.addEventListener('click', () => {
-      actions.openInviteModal();
-    });
-  }
+  container.querySelector('#btn-invite-member')?.addEventListener('click', () => actions.openInviteModal());
 
   updateFilterCount();
   renderList();
 }
+
 
 /**
  * Member Detail Modal

@@ -64,8 +64,7 @@ test('Task history pages work by keyboard at common viewport widths', async ({ p
     if (await page.locator('#task-detail-modal').count()) {
       await page.locator('#btn-close-task-modal').click();
     }
-    const listView = viewport.width <= 1100 ? '.mobile-record-list' : '.record-table-view';
-    const trigger = page.locator(`#tasks-list-container ${listView} .btn-open-task-detail[data-task-id="${task.id}"]`).first();
+    const trigger = page.locator(`#tasks-list-container .btn-open-task-detail[data-task-id="${task.id}"]`).first();
     await trigger.click();
 
     const modal = page.locator('#task-detail-modal');
@@ -98,5 +97,5 @@ test('Task history pages work by keyboard at common viewport widths', async ({ p
   }
 
   await page.locator('#btn-close-task-modal').click();
-  await expect(page.locator(`#tasks-list-container .record-table-view .btn-open-task-detail[data-task-id="${task.id}"]`).first()).toBeFocused();
+  await expect(page.locator(`#tasks-list-container .btn-open-task-detail[data-task-id="${task.id}"]`).first()).toBeFocused();
 });

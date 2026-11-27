@@ -2,11 +2,93 @@ import { query, withTransaction } from '../../db/client.js';
 import { generateRandomToken } from '../auth/crypto.js';
 import { getCallerOrgPermission } from '../members/service.js';
 
-const VALID_STATUSES = ['Backlog', 'In progress', 'Blocked', 'Done'];
+export const VALID_STATUSES = ['To do', 'In progress', 'In review', 'Done'];
+const LEGACY_STATUSES = {
+  Backlog: { status: 'To do' },
+  Blocked: { status: 'In progress', blocked: true },
+};
 const VALID_PRIORITIES = ['Low', 'Medium', 'High'];
 const DEFAULT_HISTORY_PAGE_SIZE = 50;
 const MAX_HISTORY_PAGE_SIZE = 100;
 const HISTORY_CURSOR_TIMESTAMP = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(Z|[+-](\d{2})(?::?(\d{2}))?)$/;
+
+/**
+ * Translate a requested status, accepting the retired Backlog and Blocked values from older clients.
+ * Returns null for anything that is not a known status.
+ */
+export function normalizeStatus(value) {
+  if (VALID_STATUSES.includes(value)) return { status: value };
+  return LEGACY_STATUSES[value] || null;
+}
+
+function invalidStatus() {
+  const error = new Error(`Invalid status: must be one of ${VALID_STATUSES.join(', ')}.`);
+  error.statusCode = 400;
+  return error;
+}
+
+const TASK_COLUMNS = `
+       t.id,
+       t.organization_id AS "orgId",
+       t.project_id AS "projectId",
+       p.name AS "projectName",
+       p.key AS "projectKey",
+       t.number,
+       t.title,
+       t.description,
+       t.creator_id AS "creatorId",
+       cu.display_name AS "creatorName",
+       t.assignee_id AS "assigneeId",
+       au.display_name AS "assigneeName",
+       au.avatar_color AS "assigneeAvatarColor",
+       t.status,
+       t.blocked,
+       t.priority,
+       TO_CHAR(t.due_date, 'YYYY-MM-DD') AS "dueDate",
+       t.labels,
+       t.version,
+       t.archived_at AS "archivedAt",
+       t.created_at AS "createdAt",
+       t.updated_at AS "updatedAt"`;
+
+const TASK_JOINS = `
+     FROM tasks t
+     JOIN projects p ON p.id = t.project_id
+     JOIN users cu ON t.creator_id = cu.id
+     LEFT JOIN users au ON t.assignee_id = au.id`;
+
+export function toTask(row) {
+  return {
+    id: row.id,
+    orgId: row.orgId,
+    projectId: row.projectId,
+    projectName: row.projectName,
+    projectKey: row.projectKey,
+    number: row.number,
+    key: `${row.projectKey}-${row.number}`,
+    title: row.title,
+    description: row.description || '',
+    creatorId: row.creatorId,
+    creatorName: row.creatorName,
+    assigneeId: row.assigneeId,
+    assigneeName: row.assigneeName || 'Unassigned',
+    assigneeAvatarColor: row.assigneeAvatarColor || '#64748B',
+    status: row.status,
+    blocked: row.blocked === true,
+    priority: row.priority,
+    dueDate: row.dueDate,
+    labels: row.labels || [],
+    version: row.version,
+    archivedAt: row.archivedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+async function readTask(q, orgId, taskId) {
+  const res = await q(`SELECT ${TASK_COLUMNS} ${TASK_JOINS} WHERE t.id = $1 AND t.organization_id = $2`, [taskId, orgId]);
+  return res.rows[0] ? toTask(res.rows[0]) : null;
+}
 
 function badRequest(message) {
   const error = new Error(message);
@@ -138,11 +220,22 @@ export async function listTasks(orgId, filters = {}, caller, customPool = null) 
     paramIdx++;
   }
 
-  if (filters.status && VALID_STATUSES.includes(filters.status)) {
+  const statusFilter = filters.status ? normalizeStatus(filters.status) : null;
+  if (statusFilter) {
     conditions.push(`t.status = $${paramIdx}`);
-    params.push(filters.status);
+    params.push(statusFilter.status);
+    paramIdx++;
+    if (statusFilter.blocked) conditions.push('t.blocked = TRUE');
+  }
+
+  if (filters.project) {
+    conditions.push(`t.project_id = $${paramIdx}`);
+    params.push(filters.project);
     paramIdx++;
   }
+
+  if (filters.blocked === 'true') conditions.push('t.blocked = TRUE');
+  if (filters.blocked === 'false') conditions.push('t.blocked = FALSE');
 
   if (filters.priority && VALID_PRIORITIES.includes(filters.priority)) {
     conditions.push(`t.priority = $${paramIdx}`);
@@ -182,28 +275,9 @@ export async function listTasks(orgId, filters = {}, caller, customPool = null) 
   // Fetch records with creator and assignee names
   const queryParams = [...params, limit, offset];
   const listRes = await q(
-    `SELECT
-       t.id,
-       t.organization_id AS "orgId",
-       t.title,
-       t.description,
-       t.creator_id AS "creatorId",
-       cu.display_name AS "creatorName",
-       t.assignee_id AS "assigneeId",
-       au.display_name AS "assigneeName",
-       au.avatar_color AS "assigneeAvatarColor",
-       t.status,
-       t.priority,
-       TO_CHAR(t.due_date, 'YYYY-MM-DD') AS "dueDate",
-       t.labels,
-       t.version,
-       t.archived_at AS "archivedAt",
-       t.created_at AS "createdAt",
-       t.updated_at AS "updatedAt",
+    `SELECT ${TASK_COLUMNS},
        (SELECT COUNT(*) FROM task_comments tc WHERE tc.task_id = t.id) AS "commentCount"
-     FROM tasks t
-     JOIN users cu ON t.creator_id = cu.id
-     LEFT JOIN users au ON t.assignee_id = au.id
+     ${TASK_JOINS}
      WHERE ${whereClause}
      ORDER BY
        CASE WHEN t.due_date IS NOT NULL AND t.due_date < CURRENT_DATE AND t.status != 'Done' THEN 0 ELSE 1 END,
@@ -212,26 +286,7 @@ export async function listTasks(orgId, filters = {}, caller, customPool = null) 
     queryParams
   );
 
-  const tasks = listRes.rows.map(row => ({
-    id: row.id,
-    orgId: row.orgId,
-    title: row.title,
-    description: row.description || '',
-    creatorId: row.creatorId,
-    creatorName: row.creatorName,
-    assigneeId: row.assigneeId,
-    assigneeName: row.assigneeName || 'Unassigned',
-    assigneeAvatarColor: row.assigneeAvatarColor || '#64748B',
-    status: row.status,
-    priority: row.priority,
-    dueDate: row.dueDate,
-    labels: row.labels || [],
-    version: row.version,
-    archivedAt: row.archivedAt,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    commentCount: parseInt(row.commentCount, 10),
-  }));
+  const tasks = listRes.rows.map(row => ({ ...toTask(row), commentCount: parseInt(row.commentCount, 10) }));
 
   return {
     tasks,
@@ -255,59 +310,14 @@ export async function getTask(orgId, taskId, caller, customPool = null) {
 
   const q = customPool ? (t, p) => customPool.query(t, p) : query;
 
-  const res = await q(
-    `SELECT
-       t.id,
-       t.organization_id AS "orgId",
-       t.title,
-       t.description,
-       t.creator_id AS "creatorId",
-       cu.display_name AS "creatorName",
-       t.assignee_id AS "assigneeId",
-       au.display_name AS "assigneeName",
-       au.avatar_color AS "assigneeAvatarColor",
-       t.status,
-       t.priority,
-       TO_CHAR(t.due_date, 'YYYY-MM-DD') AS "dueDate",
-       t.labels,
-       t.version,
-       t.archived_at AS "archivedAt",
-       t.created_at AS "createdAt",
-       t.updated_at AS "updatedAt"
-     FROM tasks t
-     JOIN users cu ON t.creator_id = cu.id
-     LEFT JOIN users au ON t.assignee_id = au.id
-     WHERE t.id = $1 AND t.organization_id = $2`,
-    [taskId, orgId]
-  );
-
-  if (res.rows.length === 0) {
+  const task = await readTask(q, orgId, taskId);
+  if (!task) {
     const error = new Error('Task not found.');
     error.statusCode = 404;
     throw error;
   }
 
-  const row = res.rows[0];
-
-  return {
-    id: row.id,
-    orgId: row.orgId,
-    title: row.title,
-    description: row.description || '',
-    creatorId: row.creatorId,
-    creatorName: row.creatorName,
-    assigneeId: row.assigneeId,
-    assigneeName: row.assigneeName || 'Unassigned',
-    assigneeAvatarColor: row.assigneeAvatarColor || '#64748B',
-    status: row.status,
-    priority: row.priority,
-    dueDate: row.dueDate,
-    labels: row.labels || [],
-    version: row.version,
-    archivedAt: row.archivedAt,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-  };
+  return task;
 }
 
 /**
@@ -322,7 +332,8 @@ export async function createTask(orgId, taskData, caller, customPool = null) {
     throw error;
   }
 
-  const { title, description = '', assigneeId = null, priority = 'Medium', status = 'Backlog', dueDate = null, labels = [] } = taskData;
+  const { title, description = '', assigneeId = null, priority = 'Medium', dueDate = null, labels = [], projectId = null } = taskData;
+  const requested = normalizeStatus(taskData.status ?? 'To do');
 
   if (!title || title.trim().length === 0 || title.length > 200) {
     const error = new Error('Title is required and must be between 1 and 200 characters.');
@@ -330,11 +341,9 @@ export async function createTask(orgId, taskData, caller, customPool = null) {
     throw error;
   }
 
-  if (!VALID_STATUSES.includes(status)) {
-    const error = new Error(`Invalid status: must be one of ${VALID_STATUSES.join(', ')}.`);
-    error.statusCode = 400;
-    throw error;
-  }
+  if (!requested) throw invalidStatus();
+  const status = requested.status;
+  const blocked = taskData.blocked === undefined ? requested.blocked === true : taskData.blocked === true;
 
   if (!VALID_PRIORITIES.includes(priority)) {
     const error = new Error(`Invalid priority: must be one of ${VALID_PRIORITIES.join(', ')}.`);
@@ -369,24 +378,34 @@ export async function createTask(orgId, taskData, caller, customPool = null) {
     validatedAssigneeId = assigneeId;
   }
 
+  if (projectId) {
+    const projectRes = await q('SELECT id FROM projects WHERE id = $1 AND organization_id = $2', [projectId, orgId]);
+    if (projectRes.rows.length === 0) {
+      const error = new Error('Project must belong to this organization.');
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
   const taskId = 'tsk-' + generateRandomToken(12);
   const cleanLabels = Array.isArray(labels) ? labels.map(l => String(l).trim()).filter(Boolean) : [];
 
   const runner = pool ? (fn) => withTransaction(fn, pool) : withTransaction;
 
   return runner(async (client) => {
-    const insertRes = await client.query(
-      `INSERT INTO tasks (id, organization_id, title, description, creator_id, assignee_id, status, priority, due_date, labels, version)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, 1)
-       RETURNING id, organization_id AS "orgId", title, description, creator_id AS "creatorId", assignee_id AS "assigneeId", status, priority, TO_CHAR(due_date, 'YYYY-MM-DD') AS "dueDate", labels, version, created_at AS "createdAt", updated_at AS "updatedAt"`,
+    await client.query(
+      `INSERT INTO tasks (id, organization_id, project_id, title, description, creator_id, assignee_id, status, blocked, priority, due_date, labels, version)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, 1)`,
       [
         taskId,
         orgId,
+        projectId || null,
         title.trim(),
         description.trim(),
         caller.id,
         validatedAssigneeId,
         status,
+        blocked,
         priority,
         dueDate || null,
         JSON.stringify(cleanLabels),
@@ -402,11 +421,11 @@ export async function createTask(orgId, taskData, caller, customPool = null) {
         orgId,
         caller.id,
         taskId,
-        JSON.stringify({ title: title.trim(), assigneeId: validatedAssigneeId, status, priority }),
+        JSON.stringify({ title: title.trim(), assigneeId: validatedAssigneeId, status, blocked, priority }),
       ]
     );
 
-    return insertRes.rows[0];
+    return readTask((t, v) => client.query(t, v), orgId, taskId);
   });
 }
 
@@ -465,7 +484,7 @@ export async function updateTask(orgId, taskId, updates, caller, customPool = nu
 
   if (!isLeadOrOwner) {
     if (!isAssignedMember) {
-      const error = new Error('Members can only update status on their assigned tasks.');
+      const error = new Error('Members can only update status on their assigned tasks, including the Blocked flag.');
       error.statusCode = 403;
       throw error;
     }
@@ -475,16 +494,12 @@ export async function updateTask(orgId, taskId, updates, caller, customPool = nu
       .some(field => updates[field] !== undefined);
 
     if (restrictedAttempted) {
-      const error = new Error('Members can only update the status field of assigned tasks.');
+      const error = new Error('Members can only update the status field and Blocked flag of assigned tasks.');
       error.statusCode = 403;
       throw error;
     }
 
-    if (!updates.status || !VALID_STATUSES.includes(updates.status)) {
-      const error = new Error(`Invalid status: must be one of ${VALID_STATUSES.join(', ')}.`);
-      error.statusCode = 400;
-      throw error;
-    }
+    if (updates.status === undefined && updates.blocked === undefined) throw invalidStatus();
   }
 
   // 5. Validation for fields if provided by Lead/Owner
@@ -492,6 +507,7 @@ export async function updateTask(orgId, taskId, updates, caller, customPool = nu
   let newDescription = current.description || '';
   let newAssigneeId = current.assignee_id;
   let newStatus = current.status;
+  let newBlocked = current.blocked === true;
   let newPriority = current.priority;
   let newDueDate = current.dueDateStr;
   let newLabels = current.labels || [];
@@ -510,12 +526,15 @@ export async function updateTask(orgId, taskId, updates, caller, customPool = nu
   }
 
   if (updates.status !== undefined) {
-    if (!VALID_STATUSES.includes(updates.status)) {
-      const error = new Error(`Invalid status: must be one of ${VALID_STATUSES.join(', ')}.`);
-      error.statusCode = 400;
-      throw error;
-    }
-    newStatus = updates.status;
+    const requested = normalizeStatus(updates.status);
+    if (!requested) throw invalidStatus();
+    newStatus = requested.status;
+    if (requested.blocked) newBlocked = true;
+  }
+
+  if (updates.blocked !== undefined) {
+    if (typeof updates.blocked !== 'boolean') throw badRequest('Blocked must be true or false.');
+    newBlocked = updates.blocked;
   }
 
   if (updates.priority !== undefined) {
@@ -571,9 +590,9 @@ export async function updateTask(orgId, taskId, updates, caller, customPool = nu
 
     const updateRes = await client.query(
       `UPDATE tasks
-       SET title = $1, description = $2, assignee_id = $3, status = $4, priority = $5, due_date = $6, labels = $7::jsonb, version = $8, updated_at = NOW()
+       SET title = $1, description = $2, assignee_id = $3, status = $4, priority = $5, due_date = $6, labels = $7::jsonb, version = $8, blocked = $12, updated_at = NOW()
        WHERE id = $9 AND organization_id = $10 AND version = $11
-       RETURNING id, organization_id AS "orgId", title, description, creator_id AS "creatorId", assignee_id AS "assigneeId", status, priority, TO_CHAR(due_date, 'YYYY-MM-DD') AS "dueDate", labels, version, updated_at AS "updatedAt"`,
+       RETURNING id`,
       [
         newTitle,
         newDescription,
@@ -586,6 +605,7 @@ export async function updateTask(orgId, taskId, updates, caller, customPool = nu
         taskId,
         orgId,
         current.version,
+        newBlocked,
       ]
     );
 
@@ -610,6 +630,14 @@ export async function updateTask(orgId, taskId, updates, caller, customPool = nu
       );
     }
 
+    if (newBlocked !== (current.blocked === true)) {
+      await client.query(
+        `INSERT INTO activity_events (id, organization_id, actor_id, entity_type, entity_id, action, metadata)
+         VALUES ($1, $2, $3, 'task', $4, 'blocked_change', $5)`,
+        ['act-' + generateRandomToken(12), orgId, caller.id, taskId, JSON.stringify({ blocked: newBlocked })]
+      );
+    }
+
     if (newAssigneeId !== current.assignee_id) {
       await client.query(
         `INSERT INTO activity_events (id, organization_id, actor_id, entity_type, entity_id, action, metadata)
@@ -624,7 +652,7 @@ export async function updateTask(orgId, taskId, updates, caller, customPool = nu
       );
     }
 
-    return updateRes.rows[0];
+    return readTask((t, v) => client.query(t, v), orgId, taskId);
   });
 }
 

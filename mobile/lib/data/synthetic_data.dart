@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 
+/// A date-only value relative to today's Asia/Manila date, so the demo never goes stale.
+String manilaDay(int offset) {
+  final manila = DateTime.now().toUtc().add(const Duration(hours: 8)).add(Duration(days: offset));
+  return '${manila.year.toString().padLeft(4, '0')}-${manila.month.toString().padLeft(2, '0')}-${manila.day.toString().padLeft(2, '0')}';
+}
+
 class SyntheticDataRepository extends ChangeNotifier {
   static final List<Org> initialOrgs = [
     const Org(id: 'org-1', name: 'AqOne', status: 'active'),
@@ -220,6 +226,8 @@ class SyntheticDataRepository extends ChangeNotifier {
     _tasks = [
       TaskItem(
         id: 'tsk-101',
+        key: 'AQ-42',
+        blocked: false,
         orgId: 'org-1',
         title: 'Design responsive navigation rail',
         description: 'Implement responsive drawer behavior for screens under 768px with full keyboard access.',
@@ -227,9 +235,9 @@ class SyntheticDataRepository extends ChangeNotifier {
         creatorName: 'Len',
         assignee: 'usr-alex',
         assigneeName: 'Alex Rivera',
-        status: 'In progress',
+        status: 'In review',
         priority: 'High',
-        dueDate: '2026-09-25',
+        dueDate: manilaDay(0),
         labels: ['frontend', 'ui', 'accessibility'],
         updatedAt: '2026-09-16T12:00:00+08:00',
         comments: [
@@ -244,6 +252,8 @@ class SyntheticDataRepository extends ChangeNotifier {
       ),
       TaskItem(
         id: 'tsk-102',
+        key: 'AQ-39',
+        blocked: false,
         orgId: 'org-1',
         title: 'Audit color contrast ratios for light mode',
         description: 'Verify WCAG 2.2 AA contrast compliance across buttons, links, and badges.',
@@ -253,13 +263,15 @@ class SyntheticDataRepository extends ChangeNotifier {
         assigneeName: 'Alex Rivera',
         status: 'Done',
         priority: 'Medium',
-        dueDate: '2026-09-15',
+        dueDate: manilaDay(-12),
         labels: ['a11y', 'design'],
         updatedAt: '2026-09-15T18:00:00+08:00',
         comments: [],
       ),
       TaskItem(
         id: 'tsk-103',
+        key: 'AQ-31',
+        blocked: false,
         orgId: 'org-1',
         title: 'Review database indexes for membership queries',
         description: 'Ensure composite unique index on user_id and organization_id is properly utilized.',
@@ -267,15 +279,17 @@ class SyntheticDataRepository extends ChangeNotifier {
         creatorName: 'Len',
         assignee: 'usr-sam',
         assigneeName: 'Sam Taylor',
-        status: 'Backlog',
+        status: 'To do',
         priority: 'Low',
-        dueDate: '2026-09-12', // Overdue
+        dueDate: manilaDay(-7),
         labels: ['database', 'performance'],
         updatedAt: '2026-09-14T09:00:00+08:00',
         comments: [],
       ),
       TaskItem(
         id: 'tsk-201',
+        key: 'DG-18',
+        blocked: false,
         orgId: 'org-2',
         title: 'Setup automated linting and formatting pipeline',
         description: 'Standardize linter rules and commit verification scripts for guild projects.',
@@ -285,13 +299,15 @@ class SyntheticDataRepository extends ChangeNotifier {
         assigneeName: 'Sam Taylor',
         status: 'In progress',
         priority: 'High',
-        dueDate: '2026-09-14', // Overdue
+        dueDate: manilaDay(-3),
         labels: ['tooling', 'devops'],
         updatedAt: '2026-09-14T15:00:00+08:00',
         comments: [],
       ),
       TaskItem(
         id: 'tsk-202',
+        key: 'WS-7',
+        blocked: true,
         orgId: 'org-2',
         title: 'Prepare workshop on Flutter widget architecture',
         description: 'Draft slides and code examples on widget tree optimization and state isolation.',
@@ -299,9 +315,9 @@ class SyntheticDataRepository extends ChangeNotifier {
         creatorName: 'Jordan Lee',
         assignee: 'usr-alex',
         assigneeName: 'Alex Rivera',
-        status: 'Blocked',
+        status: 'In progress',
         priority: 'Medium',
-        dueDate: '2026-09-30',
+        dueDate: manilaDay(1),
         labels: ['workshop', 'mobile'],
         updatedAt: '2026-09-16T10:00:00+08:00',
         comments: [
@@ -316,6 +332,8 @@ class SyntheticDataRepository extends ChangeNotifier {
       ),
       TaskItem(
         id: 'tsk-301',
+        key: 'HR-12',
+        blocked: false,
         orgId: 'org-3',
         title: 'Calibrate drive motors for regional qualifier',
         description: 'Tune motor controller limits and record calibration values per chassis.',
@@ -323,7 +341,7 @@ class SyntheticDataRepository extends ChangeNotifier {
         creatorName: 'Len',
         assignee: 'usr-sam',
         assigneeName: 'Sam Taylor',
-        status: 'Backlog',
+        status: 'To do',
         priority: 'Medium',
         labels: ['hardware'],
         updatedAt: '2026-09-22T09:00:00+08:00',
@@ -662,7 +680,7 @@ class SyntheticDataRepository extends ChangeNotifier {
         creatorName: _currentUser.displayName,
         assignee: assignee,
         assigneeName: assigneeName,
-        status: 'Backlog',
+        status: 'To do',
         priority: priority,
         dueDate: dueDate,
         labels: labels,
@@ -724,7 +742,7 @@ class SyntheticDataRepository extends ChangeNotifier {
         authorName: _currentUser.displayName,
         targetOrgs: targetOrgs,
         status: publishNow ? 'published' : 'draft',
-        publishedAt: publishNow ? '2026-09-16' : null,
+        publishedAt: publishNow ? manilaDay(0) : null,
       ),
     );
     notifyListeners();
