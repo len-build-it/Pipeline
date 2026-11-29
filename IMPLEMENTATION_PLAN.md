@@ -28,3 +28,5 @@ Draft awaiting approval: [PLAN-006](docs/plans/FEAT-005-android-writes-implement
 EVID-003 records ten unvalidated audit candidates, not confirmed vulnerabilities. PLAN-004 validates each candidate with synthetic fixtures, addresses reproduced issues in five continuous phases, and records candidates that cannot be reproduced without claiming them as findings.
 
 Active plan: [PLAN-007](docs/plans/B2-STUDIO-implementation.md), revision 1, for [FEAT-008](docs/features/FEAT-008-projects-workflow.md) revision 1 and [PROD-005](docs/product/UI_UX_DESIGN.md) revision 5; Len approved it in chat on 2026-11-27T23:43:17+08:00: "I approve of the plan, ill go sleep now gn".
+
+Active plan: [PLAN-008](docs/plans/FEAT-009-implementation.md), revision 2, for [FEAT-009](docs/features/FEAT-009-free-hosting.md) revision 2, free hosting on Vercel and Neon; Len approved both in chat on 2026-11-29T16:47:57+08:00: "i approve give me the prompt for gemini". Intended executor: Gemini.

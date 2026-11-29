@@ -1,7 +1,7 @@
 # Specification index
 
 Created: 2026-09-16T21:15:03+08:00
-Updated: 2026-11-27T23:55:00+08:00
+Updated: 2026-11-29T16:50:00+08:00
 
 | Category | ID | Current path | Revision | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ Updated: 2026-11-27T23:55:00+08:00
 | Feature | FEAT-006 | [features/FEAT-006-configurable-finance.md](features/FEAT-006-configurable-finance.md) | 2 | Approved | - |
 | Feature | FEAT-007 | [features/FEAT-007-security-hardening.md](features/FEAT-007-security-hardening.md) | 1 | Approved by Len in chat on 2026-10-04T23:19:00+08:00 | - |
 | Feature | FEAT-008 | [features/FEAT-008-projects-workflow.md](features/FEAT-008-projects-workflow.md) | 1 | Approved by Len in chat on 2026-11-27T23:42:13+08:00 | - |
+| Feature | FEAT-009 | [features/FEAT-009-free-hosting.md](features/FEAT-009-free-hosting.md) | 2 | Approved by Len in chat on 2026-11-29T16:47:57+08:00; Vercel + Neon picked by Len on 2026-11-28T21:46:18+08:00; non-commercial use confirmed 2026-11-29T16:38:16+08:00 | - |
 | Plan | PLAN-001 | [plans/FEAT-001-implementation.md](plans/FEAT-001-implementation.md) | 1 | Approved; all eight phases complete | - |
 | Plan | PLAN-002 | [plans/FEAT-006-implementation.md](plans/FEAT-006-implementation.md) | 3 | Approved, complete | - |
 | Plan | PLAN-003 | [plans/UI-REDESIGN-implementation.md](plans/UI-REDESIGN-implementation.md) | 1 | Approved; all six phases complete and committed locally | - |
@@ -25,6 +26,7 @@ Updated: 2026-11-27T23:55:00+08:00
 | Plan | PLAN-005 | [plans/FEAT-001-auth-entry-implementation.md](plans/FEAT-001-auth-entry-implementation.md) | 2 | Approved with FEAT-001 revision 4; all three phases complete and committed; API 24 and API 36 emulator gates dropped by Len in revision 2 | - |
 | Plan | PLAN-006 | [plans/FEAT-005-android-writes-implementation.md](plans/FEAT-005-android-writes-implementation.md) | 1 | Awaiting approval; fixes ISS-002 Android write routes under existing FEAT-002 through FEAT-005 requirements | - |
 | Plan | PLAN-007 | [plans/B2-STUDIO-implementation.md](plans/B2-STUDIO-implementation.md) | 1 | Approved by Len in chat on 2026-11-27T23:43:17+08:00; all seven phases complete and merged into master | - |
+| Plan | PLAN-008 | [plans/FEAT-009-implementation.md](plans/FEAT-009-implementation.md) | 2 | Approved by Len in chat on 2026-11-29T16:47:57+08:00; not started; Gemini-ready plan for free hosting on Vercel and Neon in three phases | - |
 | Evidence | EVID-001 | [evidence/MVP-verification.md](evidence/MVP-verification.md) | 14 | PLAN-001 complete; PLAN-002 complete | - |
 | Evidence | EVID-002 | [evidence/UI-redesign-verification.md](evidence/UI-redesign-verification.md) | 1 | PLAN-003 complete and locally verified; physical-device and production checks pending | - |
 | Evidence | EVID-003 | [evidence/security-audit-2026-10-04/REPORT.md](evidence/security-audit-2026-10-04/REPORT.md) | 1 | Audit remains incomplete with no confirmed findings; PLAN-004 local remediation dispositions are linked in EVID-004 and independent validation remains pending | - |

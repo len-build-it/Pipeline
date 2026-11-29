@@ -1,10 +1,12 @@
 # Current handoff
 
 Created: 2026-09-16T21:15:03+08:00
-Updated: 2026-11-27T23:55:00+08:00
+Updated: 2026-11-29T16:50:00+08:00
 State: PLAN-007 (B2 Studio redesign with projects and workflow) Phases 1 to 7 are complete and merged into master; earlier plans remain complete as recorded below.
 Feature: FEAT-008 projects, task keys, To do / In progress / In review / Done with a Blocked flag, and the PROD-005 revision 5 B2 Studio interface on web and Android.
 Intended executor: Claude Code, running overnight on Len's PC from 2026-11-27.
+
+Next approved work: [PLAN-008 revision 2](docs/plans/FEAT-009-implementation.md) for [FEAT-009 revision 2](docs/features/FEAT-009-free-hosting.md), free hosting on Vercel and Neon, approved by Len in chat on 2026-11-29T16:47:57+08:00 ("i approve give me the prompt for gemini"); intended executor Gemini; no phase started yet.
 
 ## Read first
 
