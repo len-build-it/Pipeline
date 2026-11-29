@@ -1,5 +1,6 @@
 import { query, withTransaction } from '../../db/client.js';
 import { generateRandomToken, sha256Digest } from '../auth/crypto.js';
+import { config } from '../config.js';
 import { sendInvitationEmail } from '../services/email.js';
 
 /**
@@ -451,11 +452,12 @@ export async function createInvitation(orgId, { email, role = 'Member' }, caller
   let deliveryError = null;
 
   try {
+    const baseUrl = (options.publicAppUrl ?? config.publicAppUrl).replace(/\/+$/, '');
     await sendInvitationEmail({
       to: normalizedEmail,
       organizationName: org.name,
       role,
-      inviteUrl: `http://127.0.0.1:3000/#invite?token=${token}&email=${encodeURIComponent(normalizedEmail)}`,
+      inviteUrl: `${baseUrl}/#invite?token=${token}&email=${encodeURIComponent(normalizedEmail)}`,
     });
     emailSent = true;
   } catch (err) {
@@ -527,11 +529,12 @@ export async function resendInvitation(orgId, invitationId, caller, options = {}
   let deliveryError = null;
 
   try {
+    const baseUrl = (options.publicAppUrl ?? config.publicAppUrl).replace(/\/+$/, '');
     await sendInvitationEmail({
       to: inv.email,
       organizationName: inv.org_name,
       role: inv.role,
-      inviteUrl: `http://127.0.0.1:3000/#invite?token=${newToken}&email=${encodeURIComponent(inv.email)}`,
+      inviteUrl: `${baseUrl}/#invite?token=${newToken}&email=${encodeURIComponent(inv.email)}`,
     });
     emailSent = true;
   } catch (err) {

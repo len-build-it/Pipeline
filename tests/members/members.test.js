@@ -1,6 +1,7 @@
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupTestDatabase, cleanupTestDatabase, createTestApp, getTestPool } from '../helpers/db-helper.js';
+import { buildApp } from '../../server/app.js';
 import { setSimulateEmailFailure, getCapturedEmails, clearCapturedEmails } from '../../server/services/email.js';
 
 describe('Phase 4: Real Member Management (FEAT-002)', () => {
@@ -348,7 +349,58 @@ describe('Phase 4: Real Member Management (FEAT-002)', () => {
       const captured = getCapturedEmails();
       assert.equal(captured.length, 1);
       assert.equal(captured[0].to, inviteEmail);
-      assert.match(captured[0].inviteUrl, /token=/);
+      assert.ok(captured[0].inviteUrl.startsWith('http://127.0.0.1:3000/#invite?token='));
+    });
+
+    test('Invitations created and resent with custom publicAppUrl use that origin', async () => {
+      const publicOrigin = 'https://pipeline.example.test';
+      const customApp = await buildApp({
+        customPool: pool,
+        customConfig: {
+          nodeEnv: 'test',
+          jwtSecret: app.config.jwtSecret,
+          cookieSecret: app.config.cookieSecret,
+          publicAppUrl: publicOrigin,
+        },
+      });
+      try {
+        clearCapturedEmails();
+        const inviteEmail = 'public_origin_member@example.com';
+        const createRes = await customApp.inject({
+          method: 'POST',
+          url: '/api/organizations/org-1/invitations',
+          headers: { authorization: `Bearer ${alexLeadOrg1Token}` },
+          payload: { email: inviteEmail, role: 'Member' },
+        });
+
+        assert.equal(createRes.statusCode, 200);
+        const createBody = JSON.parse(createRes.body);
+        assert.equal(createBody.emailSent, true);
+
+        let captured = getCapturedEmails();
+        assert.equal(captured.length, 1);
+        assert.ok(
+          captured[0].inviteUrl.startsWith(`${publicOrigin}/#invite?token=`),
+          `Expected inviteUrl to start with ${publicOrigin}/#invite?token=, got ${captured[0].inviteUrl}`
+        );
+
+        clearCapturedEmails();
+        const resendRes = await customApp.inject({
+          method: 'POST',
+          url: `/api/organizations/org-1/invitations/${createBody.invitation.id}/resend`,
+          headers: { authorization: `Bearer ${alexLeadOrg1Token}` },
+        });
+
+        assert.equal(resendRes.statusCode, 200);
+        captured = getCapturedEmails();
+        assert.equal(captured.length, 1);
+        assert.ok(
+          captured[0].inviteUrl.startsWith(`${publicOrigin}/#invite?token=`),
+          `Expected resent inviteUrl to start with ${publicOrigin}/#invite?token=, got ${captured[0].inviteUrl}`
+        );
+      } finally {
+        await customApp.close();
+      }
     });
 
     test('Duplicate pending invitation is rejected with 400', async () => {

@@ -6,8 +6,27 @@ import { assertSeedAllowed } from '../../db/seed-policy.js';
 import { assertRestoreTarget, assertTestDatabaseTarget } from '../../db/test-target.js';
 import { seedDatabase } from '../../db/seed.js';
 import { runMigrations } from '../../db/migrate.js';
-import { assertRuntimeConfig, DEVELOPMENT_JWT_SECRET } from '../../server/config.js';
+import {
+  assertRuntimeConfig,
+  DEVELOPMENT_COOKIE_SECRET,
+  DEVELOPMENT_JWT_SECRET,
+} from '../../server/config.js';
 import { buildApp } from '../../server/app.js';
+import {
+  clearCapturedEmails,
+  getCapturedEmails,
+  sendInvitationEmail,
+} from '../../server/services/email.js';
+
+const VALID_PROD_CONFIG = {
+  isProd: true,
+  nodeEnv: 'production',
+  jwtSecret: 'unique-test-jwt-secret-with-at-least-32-chars',
+  cookieSecret: 'unique-test-cookie-secret-with-at-least-32-chars',
+  databaseUrl: 'postgres://user:pass@ep-example-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+  publicAppUrl: 'https://pipeline.example.test',
+  smtpUrl: 'smtp://user:pass@smtp-relay.brevo.com:587',
+};
 
 const TEST_URL = 'postgres://test-user:test-password@127.0.0.1:5433/pipeline_test';
 const DEV_URL = 'postgres://dev-user:dev-password@127.0.0.1:5433/pipeline_dev';
@@ -53,12 +72,94 @@ describe('FEAT-007 security startup and database-target guards', () => {
     }
   });
 
-  test('accepts a unique production JWT secret of at least 32 characters', () => {
-    assert.doesNotThrow(() => assertRuntimeConfig({
-      isProd: true,
-      nodeEnv: 'production',
-      jwtSecret: 'unique-test-secret-with-at-least-32-characters',
-    }));
+  test('accepts a fully valid production config', () => {
+    assert.doesNotThrow(() => assertRuntimeConfig(VALID_PROD_CONFIG));
+  });
+
+  test('rejects invalid production COOKIE_SECRET, DATABASE_URL, PUBLIC_APP_URL, and SMTP_URL', () => {
+    for (const badCookie of [undefined, '', 'too-short-cookie-secret', DEVELOPMENT_COOKIE_SECRET]) {
+      assert.throws(
+        () => assertRuntimeConfig({ ...VALID_PROD_CONFIG, cookieSecret: badCookie }),
+        (error) => {
+          assert.match(error.message, /COOKIE_SECRET/);
+          assert.equal(badCookie ? error.message.includes(badCookie) : false, false);
+          return true;
+        },
+      );
+    }
+
+    for (const badDb of [
+      undefined,
+      '',
+      'postgres://postgres@127.0.0.1:5433/pipeline_dev',
+      'postgres://postgres@localhost:5433/pipeline_dev',
+    ]) {
+      assert.throws(
+        () => assertRuntimeConfig({ ...VALID_PROD_CONFIG, databaseUrl: badDb }),
+        /DATABASE_URL/,
+      );
+    }
+
+    for (const badUrl of [undefined, '', 'http://127.0.0.1:3000', 'http://pipeline.example.test']) {
+      assert.throws(
+        () => assertRuntimeConfig({ ...VALID_PROD_CONFIG, publicAppUrl: badUrl }),
+        /PUBLIC_APP_URL/,
+      );
+    }
+
+    for (const badSmtp of [undefined, '', '   ']) {
+      assert.throws(
+        () => assertRuntimeConfig({ ...VALID_PROD_CONFIG, smtpUrl: badSmtp }),
+        /SMTP_URL/,
+      );
+    }
+  });
+
+  test('uses in-memory capture when smtpUrl is empty', async () => {
+    clearCapturedEmails();
+    const res = await sendInvitationEmail({
+      to: 'capture-check@example.com',
+      organizationName: 'Dev Guild',
+      role: 'Member',
+      inviteUrl: 'https://pipeline.example.test/#invite?token=abc&email=capture-check%40example.com',
+    });
+    assert.equal(res.success, true);
+    const captured = getCapturedEmails();
+    assert.equal(captured.length, 1);
+    assert.equal(captured[0].to, 'capture-check@example.com');
+    clearCapturedEmails();
+  });
+
+  test('trustProxy: true resolves request.ip from X-Forwarded-For and serveStatic: false returns JSON 404', async () => {
+    const app = await buildApp({
+      customConfig: {
+        trustProxy: true,
+        serveStatic: false,
+      },
+    });
+    app.get('/api/__test-ip', async (request) => ({ ip: request.ip }));
+    try {
+      const ipRes = await app.inject({
+        method: 'GET',
+        url: '/api/__test-ip',
+        remoteAddress: '10.0.0.1',
+        headers: {
+          'x-forwarded-for': '203.0.113.42, 10.0.0.1',
+        },
+      });
+      assert.equal(ipRes.statusCode, 200);
+      assert.deepEqual(JSON.parse(ipRes.body), { ip: '203.0.113.42' });
+
+      const notFoundRes = await app.inject({
+        method: 'GET',
+        url: '/some-spa-route',
+      });
+      assert.equal(notFoundRes.statusCode, 404);
+      assert.match(notFoundRes.headers['content-type'], /application\/json/);
+      assert.equal(JSON.parse(notFoundRes.body).statusCode, 404);
+    } finally {
+      await app.close();
+    }
   });
 
   test('buildApp rejects unsafe production config before constructing the HTTP adapter', async () => {

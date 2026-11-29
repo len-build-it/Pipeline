@@ -61,7 +61,7 @@ It is calculated on the server and labeled as an estimate in both clients.
 
 ### Spreadsheet import
 
-- Accepted files: `.csv` (UTF-8) and `.xlsx`, up to 5 MiB and 5,000 data rows; only the first worksheet is read.
+- Accepted files: `.csv` (UTF-8) and `.xlsx`, up to 4 MiB and 5,000 data rows; only the first worksheet is read.
 - Required columns in the first row: `Date`, `Amount`, `Category`, `Description`. Optional columns: `Vendor`, `Reference`. Other columns are ignored and listed in the preview.
 - `Date` is `YYYY-MM-DD` text or a date cell and cannot be in the future. `Amount` is a plain positive number with at most two decimals, such as `1250.50`, without currency symbols or thousands separators.
 - Formula cells in these columns are rejected. A workbook that expands beyond 20 MiB when unpacked is refused.
@@ -189,6 +189,71 @@ The server is configured via environment variables:
 
 Cleartext HTTP networking is permitted exclusively in the Android debug manifest for emulator testing (`10.0.2.2`).
 Production deployments require HTTPS.
+
+## Deploying for free
+
+Vercel serves `web/` directly from its CDN (`outputDirectory: "web"`), so static files never hit the function.
+Every `/api/*` request is rewritten to one Node function, `api/index.js`, which forwards the raw request into the existing Fastify app.
+Any other path with no matching file is rewritten to `/index.html` as the SPA fallback.
+Neon Free (PostgreSQL 18, Singapore region) holds the database, reached through its pooled TLS connection string from Vercel and through its direct connection string from Len's PC for migrations, bootstrap, and backups.
+
+### Production environment variables
+
+| Variable | Local default | Vercel production value |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | `production` |
+| `DATABASE_URL` | local Postgres 18 on 5433 | Neon pooled connection string, with `sslmode=require` |
+| `JWT_SECRET` | development constant | 48 or more random characters |
+| `COOKIE_SECRET` | development constant | 48 or more random characters, different from `JWT_SECRET` |
+| `PUBLIC_APP_URL` | `http://127.0.0.1:3000` | `https://<project>.vercel.app` |
+| `TRUST_PROXY` | unset (false) | `true` |
+| `SERVE_STATIC` | unset (true) | `false` |
+| `PG_POOL_MAX` | `10` | `3` |
+| `SMTP_URL` | unset (capture only) | `smtp://<brevo-login>:<brevo-smtp-key>@smtp-relay.brevo.com:587` |
+| `MAIL_FROM` | development address | `Pipeline <the-verified-sender-address>` |
+| `RATE_LIMIT_MAX` | `200` | `200` |
+
+Generate `JWT_SECRET` and `COOKIE_SECRET` locally with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(36).toString('base64url'))"
+```
+
+### Provisioning and first deployment
+
+1. Push the deployment branch to GitHub.
+2. Sign up at `neon.com` with GitHub, create project `pipeline` on Postgres 18 in AWS Singapore (`ap-southeast-1`), and copy both connection strings (pooled `-pooler` and direct) into a local `.env` file ignored by Git.
+3. Run migrations and create the first owner against the direct Neon connection string:
+
+```bash
+DATABASE_URL="<neon-direct-url>" npm run db:migrate
+DATABASE_URL="<neon-direct-url>" npm run owner:create
+```
+
+4. Sign up at `brevo.com` (free plan, no card), verify a sender address, create an SMTP key under SMTP and API, and build `SMTP_URL` and `MAIL_FROM`.
+5. Sign up at `vercel.com` with GitHub on the Hobby plan, import the repository, keep the root directory, and enter every production variable from the table above under Project Settings -> Environment Variables for Production and Preview.
+6. Deploy a preview, run the smoke test on the preview URL, then merge to `master` (or promote), set `PUBLIC_APP_URL` to the final production URL, and redeploy.
+
+### Production backups
+
+Create a local custom-format backup from the direct Neon connection string:
+
+```bash
+DATABASE_URL="<neon-direct-url>" npm run db:backup
+```
+
+Backups are written to `.db/backups/pipeline-<YYYYMMDD-HHmm>.dump`, which Git ignores so dumps never enter a public repository.
+
+### Android release APK
+
+Build a release APK pointing at the production HTTPS API:
+
+```bash
+cd mobile
+flutter build apk --release --dart-define=API_BASE_URL=https://<project>.vercel.app/api
+```
+
+Debug builds without `--dart-define=API_BASE_URL` continue to default to `http://10.0.2.2:3000/api` on Android.
 
 ## Known limitations
 

@@ -274,7 +274,7 @@ describe('PLAN-002 Phase 3: spreadsheet import (FEAT-006/REQ-007)', () => {
   });
 
   describe('Upload limits', () => {
-    test('a body over 5 MiB is refused with HTTP 413 before parsing', async () => {
+    test('a body over 4 MiB is refused with HTTP 413 before parsing', async () => {
       const oversized = Buffer.concat([csv('2026-09-01,1.00,Big,Padding,,'), Buffer.alloc(MAX_UPLOAD_BYTES, 0x20)]);
       assert.ok(oversized.length > MAX_UPLOAD_BYTES);
       const before = await financeRowCounts();

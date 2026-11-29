@@ -22,6 +22,7 @@ export async function buildApp({ customPool = null, customConfig = {}, logger = 
   assertRuntimeConfig(appConfig);
 
   const fastify = Fastify({
+    trustProxy: appConfig.trustProxy,
     logger: logger ? {
       level: 'info',
       serializers: {
@@ -65,10 +66,12 @@ export async function buildApp({ customPool = null, customConfig = {}, logger = 
     timeWindow: '1 minute',
   });
 
-  await fastify.register(fastifyStatic, {
-    root: path.join(__dirname, '../web'),
-    prefix: '/',
-  });
+  if (appConfig.serveStatic) {
+    await fastify.register(fastifyStatic, {
+      root: path.join(__dirname, '../web'),
+      prefix: '/',
+    });
+  }
 
   // 2. Authentication Decorator
   fastify.decorate('authenticate', async (request, reply) => {
@@ -157,7 +160,7 @@ export async function buildApp({ customPool = null, customConfig = {}, logger = 
 
   // 5. Client SPA Fallback for HTML requests
   fastify.setNotFoundHandler((request, reply) => {
-    if (request.raw.url && !request.raw.url.startsWith('/api')) {
+    if (appConfig.serveStatic && request.raw.url && !request.raw.url.startsWith('/api')) {
       reply.sendFile('index.html');
     } else {
       reply.code(404).send({ statusCode: 404, error: 'Not Found', message: 'Route not found.' });

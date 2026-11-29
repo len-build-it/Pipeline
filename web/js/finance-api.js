@@ -47,7 +47,7 @@ export function createFinanceApi(state, orgId) {
     if (!response.ok) {
       const problem = await response.json().catch(() => ({}));
       const fallback = response.status === 413
-        ? 'The file is larger than the 5 MiB upload limit.'
+        ? 'The file is larger than the 4 MiB upload limit.'
         : `The request failed (${response.status}).`;
       throw new FinanceApiError(problem.message || fallback, { status: response.status });
     }

@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { config } from '../server/config.js';
 
 const { Pool } = pg;
 
@@ -6,7 +7,7 @@ export function createPool(connectionString) {
   const url = connectionString || process.env.DATABASE_URL || 'postgres://postgres@127.0.0.1:5433/pipeline_dev';
   return new Pool({
     connectionString: url,
-    max: 10,
+    max: config.pgPoolMax,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,
   });

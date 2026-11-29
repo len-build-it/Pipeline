@@ -9,7 +9,7 @@ import ExcelJS from 'exceljs';
 
 export const CSV_MIME = 'text/csv';
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 export const MAX_DATA_ROWS = 5000;
 
 // A 5,000-row sheet is a few MiB of XML at most; a workbook that inflates beyond this is refused unparsed.

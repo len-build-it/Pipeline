@@ -1,0 +1,9 @@
+mobile/
+tests/
+test-results/
+docs/
+design-system/
+.db/
+.agents/
+.claude/
+*.log

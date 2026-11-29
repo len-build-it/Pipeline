@@ -484,9 +484,9 @@ test.describe('Finance workspace with the real backend (PLAN-002 Phase 3 / FEAT-
     await expect(confirmButton).toBeDisabled();
 
     // An oversized file and an unsupported type are refused before upload
-    await dialog.locator('#import-file').setInputFiles({ name: 'huge.csv', mimeType: 'text/csv', buffer: Buffer.alloc(5 * 1024 * 1024 + 1, 0x61) });
+    await dialog.locator('#import-file').setInputFiles({ name: 'huge.csv', mimeType: 'text/csv', buffer: Buffer.alloc(4 * 1024 * 1024 + 1, 0x61) });
     await dialog.locator('#btn-preview-import').click();
-    await expect(dialog.locator('[data-import-alert]')).toContainText('larger than the 5 MiB upload limit');
+    await expect(dialog.locator('[data-import-alert]')).toContainText('larger than the 4 MiB upload limit');
     await dialog.locator('#import-file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') });
     await dialog.locator('#btn-preview-import').click();
     await expect(dialog.locator('[data-import-alert]')).toContainText('Only .csv and .xlsx files can be imported.');

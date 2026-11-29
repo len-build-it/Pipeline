@@ -8,7 +8,7 @@ import { escapeHtml, formatPhp } from '../format.js';
 import { openModal } from '../modal.js';
 import { saveDownload } from '../finance-api.js';
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_VALID_ROWS_SHOWN = 200;
 const STATUS_LABELS = { valid: 'Ready', invalid: 'Problem', duplicate: 'Possible duplicate' };
 const STATUS_BADGES = { valid: 'badge-active', invalid: 'badge-blocked', duplicate: 'badge-pending' };
@@ -16,7 +16,7 @@ const STATUS_BADGES = { valid: 'badge-active', invalid: 'badge-blocked', duplica
 function fileProblem(file) {
   if (!file) return 'Choose a .csv or .xlsx file first.';
   if (!/\.(csv|xlsx)$/i.test(file.name)) return 'Only .csv and .xlsx files can be imported.';
-  if (file.size > MAX_UPLOAD_BYTES) return 'The file is larger than the 5 MiB upload limit.';
+  if (file.size > MAX_UPLOAD_BYTES) return 'The file is larger than the 4 MiB upload limit.';
   if (file.size === 0) return 'The file is empty.';
   return null;
 }
@@ -107,7 +107,7 @@ export function openImport({ api, onImported }) {
         <label for="import-file" class="form-label">Spreadsheet file (.csv or .xlsx) *</label>
         <input type="file" id="import-file" class="form-input" accept=".csv,.xlsx" data-autofocus aria-describedby="import-file-help" />
         <span class="form-help-text" id="import-file-help">
-          Up to 5 MiB and 5,000 rows. The first row must name the columns Date, Amount, Category, and Description; Vendor and Reference are optional.
+          Up to 4 MiB and 5,000 rows. The first row must name the columns Date, Amount, Category, and Description; Vendor and Reference are optional.
           Dates use YYYY-MM-DD or a date cell. Amounts are plain PHP numbers such as 1250.50. Formula cells are not accepted.
         </span>
       </div>

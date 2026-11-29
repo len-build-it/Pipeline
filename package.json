@@ -9,6 +9,8 @@
     "demo": "node server/demo.js",
     "db:migrate": "node db/migrate.js",
     "db:migrate:test": "node db/migrate.js --test",
+    "db:backup": "node scripts/backup.js",
+    "owner:create": "node scripts/create-owner.js",
     "test:auth": "node --test --test-concurrency=1 tests/auth/auth.test.js",
     "test:members": "node --test --test-concurrency=1 tests/members/members.test.js",
     "test:tasks": "node --test --test-concurrency=1 tests/tasks/*.test.js",

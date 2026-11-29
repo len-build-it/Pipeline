@@ -1,12 +1,17 @@
 # Current handoff
 
 Created: 2026-09-16T21:15:03+08:00
-Updated: 2026-11-29T16:50:00+08:00
-State: PLAN-007 (B2 Studio redesign with projects and workflow) Phases 1 to 7 are complete and merged into master; earlier plans remain complete as recorded below.
-Feature: FEAT-008 projects, task keys, To do / In progress / In review / Done with a Blocked flag, and the PROD-005 revision 5 B2 Studio interface on web and Android.
-Intended executor: Claude Code, running overnight on Len's PC from 2026-11-27.
+Updated: 2026-11-29T17:06:00+08:00
+State: PLAN-008 (FEAT-009 free hosting on Vercel and Neon) Phase 1 is complete on branch `deploy/free-hosting` and verified locally; Phases 2 and 3 await Len's external account actions (GitHub push, Neon, Brevo, Vercel).
+Feature: FEAT-009 free production hosting on Vercel Hobby, Neon Free, and Brevo Free.
+Intended executor: Gemini, following project `AGENTS.md` and `GEMINI.md`.
 
-Next approved work: [PLAN-008 revision 2](docs/plans/FEAT-009-implementation.md) for [FEAT-009 revision 2](docs/features/FEAT-009-free-hosting.md), free hosting on Vercel and Neon, approved by Len in chat on 2026-11-29T16:47:57+08:00 ("i approve give me the prompt for gemini"); intended executor Gemini; no phase started yet.
+Next approved work: [PLAN-008 revision 2](docs/plans/FEAT-009-implementation.md) Phases 2 and 3 for [FEAT-009 revision 2](docs/features/FEAT-009-free-hosting.md), approved by Len in chat on 2026-11-29T16:47:57+08:00 ("i approve give me the prompt for gemini").
+Approval docs checkpoint on `deploy/free-hosting`: `ae28067` (`docs(deploy): approve FEAT-009 and PLAN-008`).
+Phase 1 checkpoint message on `deploy/free-hosting`: `feat(deploy): prepare app for vercel and neon`.
+Evidence ledger: [FEAT-009 hosting verification](docs/evidence/FEAT-009-hosting-verification.md).
+Unstaged test-generated screenshot updates under `docs/evidence/screenshots/` from Playwright E2E and UI runs are preserved outside the Phase 1 commit.
+Next action for Len: push `deploy/free-hosting` to GitHub, create Neon Free (`pipeline`, Postgres 18, `ap-southeast-1`), Brevo Free SMTP sender/key, and Vercel Hobby project with the environment variables from PLAN-008, then resume Phase 2 with the executor to run remote `db:migrate`, `owner:create`, preview/production smoke tests, and Phase 3 backup/restore verification.
 
 ## Read first
 

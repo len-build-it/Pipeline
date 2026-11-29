@@ -52,7 +52,7 @@ The working tree had only these plan documents uncommitted on `master` at `1bd05
 ## Phase 1: Deploy-ready code, verified locally
 
 Requirements: FEAT-009/REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-011
-State: Approved, not started
+State: Complete (local verification passed; `npx vercel@latest dev` marked pending for Phase 2 pending Len's Vercel login)
 
 ### Tasks
 
@@ -146,25 +146,25 @@ Len generates secrets locally with `node -e "console.log(require('crypto').rando
 
 Run each command from the repository root on Len's PC with local Postgres 18 running, and record command, result, and timestamp in `docs/evidence/FEAT-009-hosting-verification.md`.
 
-- [ ] Add tests in `tests/security/security-guards.test.js` calling `assertRuntimeConfig` with production configs that each break one rule from task 3, expecting a throw, and one fully valid production config expecting no throw.
-- [ ] Add tests in `tests/members/members.test.js` that build the app with `customConfig: { publicAppUrl: 'https://pipeline.example.test' }`, create and resend an invitation, and assert each captured `inviteUrl` starts with that origin; existing tests keep asserting the local default.
-- [ ] Add a test that with `smtpUrl` empty the capture is used, and that a `trustProxy: true` app sees `request.ip` from `X-Forwarded-For` (use `app.inject` with `remoteAddress` and the header).
-- [ ] `npm run db:migrate:test` then `npm test`: every suite passes.
-- [ ] `npm run test:e2e`: passes with `npm start` behavior unchanged.
-- [ ] `npm run test:ui`: passes.
-- [ ] Owner bootstrap: create a disposable local database `pipeline_bootstrap_test`, run `DATABASE_URL=postgres://postgres@127.0.0.1:5433/pipeline_bootstrap_test npm run db:migrate`, run `npm run owner:create` against it, then sign in on `npm start` pointed at it; a second `owner:create` run exits 1; drop the database afterwards.
-- [ ] Local Vercel emulation: `npx vercel@latest dev` (no install into `package.json`; Len logs in when prompted) with a local `.env` using the local database, `SERVE_STATIC=false`, `TRUST_PROXY=true`; the web app loads, sign-in works, and `/api/organizations` returns JSON. If `vercel dev` cannot run without Len's login, mark this check pending for Phase 2 rather than skipping it silently.
-- [ ] `cd mobile && flutter analyze && flutter test` pass.
-- [ ] `flutter build apk --release --dart-define=API_BASE_URL=http://10.0.2.2:3000/api` builds, and the APK signs in on the API 37 emulator against local `npm start` with `HOST=0.0.0.0`.
-- [ ] The default debug build still uses `http://10.0.2.2:3000/api`.
+- [x] Add tests in `tests/security/security-guards.test.js` calling `assertRuntimeConfig` with production configs that each break one rule from task 3, expecting a throw, and one fully valid production config expecting no throw.
+- [x] Add tests in `tests/members/members.test.js` that build the app with `customConfig: { publicAppUrl: 'https://pipeline.example.test' }`, create and resend an invitation, and assert each captured `inviteUrl` starts with that origin; existing tests keep asserting the local default.
+- [x] Add a test that with `smtpUrl` empty the capture is used, and that a `trustProxy: true` app sees `request.ip` from `X-Forwarded-For` (use `app.inject` with `remoteAddress` and the header).
+- [x] `npm run db:migrate:test` then `npm test`: every suite passes.
+- [x] `npm run test:e2e`: passes with `npm start` behavior unchanged.
+- [x] `npm run test:ui`: passes.
+- [x] Owner bootstrap: create a disposable local database `pipeline_bootstrap_test`, run `DATABASE_URL=postgres://postgres@127.0.0.1:5433/pipeline_bootstrap_test npm run db:migrate`, run `npm run owner:create` against it, then sign in on `npm start` pointed at it; a second `owner:create` run exits 1; drop the database afterwards.
+- [ ] Local Vercel emulation: `npx vercel@latest dev` (no install into `package.json`; Len logs in when prompted) with a local `.env` using the local database, `SERVE_STATIC=false`, `TRUST_PROXY=true`; the web app loads, sign-in works, and `/api/organizations` returns JSON. Pending for Phase 2 because Vercel CLI is not logged in locally; `api/index.js` was smoke-tested directly in Node with `SERVE_STATIC=false` and `TRUST_PROXY=true`.
+- [x] `cd mobile && flutter analyze && flutter test` pass.
+- [x] `flutter build apk --release --dart-define=API_BASE_URL=http://10.0.2.2:3000/api` builds, and the APK signs in on the API 37 emulator against local `npm start` with `HOST=0.0.0.0`.
+- [x] The default debug build still uses `http://10.0.2.2:3000/api`.
 
 ### Review and checkpoint
 
-- [ ] Review correctness, scope, dependencies, and unrelated changes; confirm no new dependency in `package.json` or `pubspec.yaml`.
-- [ ] Confirm `git diff --cached` contains no secret and no `.env`.
-- [ ] Update plan, evidence, and current handoff.
-- [ ] Stage only reviewed phase-related paths and verify the staged diff.
-- [ ] Commit with a unique phase message and verify Git reports success.
+- [x] Review correctness, scope, dependencies, and unrelated changes; confirm no new dependency in `package.json` or `pubspec.yaml`.
+- [x] Confirm `git diff --cached` contains no secret and no `.env`.
+- [x] Update plan, evidence, and current handoff.
+- [x] Stage only reviewed phase-related paths and verify the staged diff.
+- [x] Commit with a unique phase message and verify Git reports success.
 
 Checkpoint message: `feat(deploy): prepare app for vercel and neon`
 

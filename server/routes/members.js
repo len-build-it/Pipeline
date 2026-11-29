@@ -122,7 +122,7 @@ export async function memberRoutes(fastify, options) {
     },
   }, async (request) => {
     const { orgId } = request.params;
-    return createInvitation(orgId, request.body, request.user, {}, pool);
+    return createInvitation(orgId, request.body, request.user, { publicAppUrl: fastify.config.publicAppUrl }, pool);
   });
 
   // POST /api/organizations/:orgId/invitations/:invitationId/resend
@@ -140,7 +140,7 @@ export async function memberRoutes(fastify, options) {
     },
   }, async (request) => {
     const { orgId, invitationId } = request.params;
-    return resendInvitation(orgId, invitationId, request.user, {}, pool);
+    return resendInvitation(orgId, invitationId, request.user, { publicAppUrl: fastify.config.publicAppUrl }, pool);
   });
 
   // PATCH /api/users/profile

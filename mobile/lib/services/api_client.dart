@@ -38,6 +38,9 @@ class ApiClient {
   static const String defaultAndroidEmulatorBaseUrl =
       'http://10.0.2.2:3000/api';
   static const String defaultLocalhostBaseUrl = 'http://127.0.0.1:3000/api';
+  static const String _configuredBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+  );
 
   final String baseUrl;
   final http.Client httpClient;
@@ -56,6 +59,9 @@ class ApiClient {
        storage = storageAdapter ?? FlutterSecureStorageAdapter();
 
   static String _resolveDefaultBaseUrl() {
+    if (_configuredBaseUrl.isNotEmpty) {
+      return _configuredBaseUrl;
+    }
     try {
       if (Platform.isAndroid) {
         return defaultAndroidEmulatorBaseUrl;
